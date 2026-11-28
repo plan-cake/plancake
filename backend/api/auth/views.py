@@ -22,7 +22,6 @@ from api.auth.utils import (
     hash_reset_token,
     invalid_verification_code_response,
     list_failed_criteria,
-    password_reset_code_queryset,
     validate_password,
 )
 from api.decorators import (
