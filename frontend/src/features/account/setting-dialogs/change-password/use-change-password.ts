@@ -179,7 +179,7 @@ export function useChangePasswordFlow() {
       setResetToken(reset_token);
       setForm((prev) => ({ ...prev, verificationCode: "" }));
       setStep("RESET");
-      return false;
+      return true;
     } catch (e) {
       const error = e as ApiErrorResponse;
       if (error.rateLimited) {
