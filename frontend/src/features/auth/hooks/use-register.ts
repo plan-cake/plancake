@@ -145,9 +145,9 @@ export function useRegisterFlow() {
     }
   };
 
-  const handleVerifyOTP = async (code?: string) => {
+  const handleVerifyOTP = async () => {
     clearAllErrors();
-    const codeToVerify = code || form.verificationCode;
+    const codeToVerify = form.verificationCode;
 
     if (!codeToVerify) {
       handleError("verificationCode", "Please enter the code.");
