@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useRef, useState } from "react";
 
 import LinkText from "@/components/link-text";
 import InboxLinks from "@/features/auth/components/inbox-links";
+import { OTP_LENGTH } from "@/features/otp/constants";
 import OTPField, { OTPFieldProps } from "@/features/otp/otp-field";
 import { cn } from "@/lib/utils/classname";
 
@@ -22,7 +23,7 @@ const EMAIL_RESEND_COOLDOWN_SEC = 30;
 const OTPModule = forwardRef<HTMLDivElement, OTPModuleProps>(
   (
     {
-      length = 6,
+      length = OTP_LENGTH,
       value,
       onValueChange,
       email,

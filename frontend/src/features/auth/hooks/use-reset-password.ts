@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import PasswordValidation from "@/features/auth/components/password-validation";
+import { OTP_LENGTH } from "@/features/otp/constants";
 import { useToast } from "@/features/system-feedback";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
 import { MESSAGES } from "@/lib/messages";
@@ -133,8 +134,11 @@ export function useResetPasswordFlow() {
     clearAllErrors();
     const codeToVerify = form.verificationCode;
 
-    if (!codeToVerify) {
-      handleError("verificationCode", "Please enter the code.");
+    if (codeToVerify.length !== OTP_LENGTH) {
+      handleError(
+        "verificationCode",
+        `Please enter the ${OTP_LENGTH}-digit code.`,
+      );
       return false;
     }
     try {
