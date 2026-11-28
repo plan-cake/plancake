@@ -150,11 +150,10 @@ export function useRegisterFlow() {
       const error = e as ApiErrorResponse;
       if (error.rateLimited) {
         handleError("rate_limit", error.formattedMessage);
+      } else if (error.data.error.verification_code) {
+        handleError("verificationCode", error.data.error.verification_code[0]);
       } else {
-        handleError(
-          "verificationCode",
-          error.data?.error.verification_code?.[0] || error.formattedMessage,
-        );
+        handleError("api", error.formattedMessage);
       }
       return false;
     }
