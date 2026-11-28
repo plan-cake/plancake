@@ -44,6 +44,7 @@ from api.models import (
 from api.settings import (
     ACCOUNT_COOKIE_NAME,
     EMAIL_CODE_EXP_SECONDS,
+    PWD_RESET_CODE_EXP_SECONDS,
     PWD_RESET_TOKEN_EXP_SECONDS,
     ThrottleScopes,
 )
@@ -383,7 +384,12 @@ def check_password_reset_code(request):
 
     with transaction.atomic():
         ver_code_obj = attempt_verification_code(
-            password_reset_code_queryset(email), ver_code
+            PasswordResetCode.objects.select_related("user_account").filter(
+                user_account__email=email,
+                created_at__gte=datetime.now()
+                - timedelta(seconds=PWD_RESET_CODE_EXP_SECONDS),
+            ),
+            ver_code,
         )
         if ver_code_obj is None:
             logger.info(
