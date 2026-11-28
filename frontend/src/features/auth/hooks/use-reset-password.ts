@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import PasswordValidation from "@/features/auth/components/password-validation";
+import { useCaptcha } from "@/features/captcha/use-captcha";
 import { OTP_LENGTH } from "@/features/otp/constants";
 import { useToast } from "@/features/system-feedback";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
@@ -40,20 +41,12 @@ export function useResetPasswordFlow() {
 
   const passwordIsStrong = Object.values(criteria).every(Boolean);
 
-  // CAPTCHA STATES
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaInitError, setCaptchaInitError] = useState(false);
-  // Tokens are single-use, so changing the key remounts the widget for a fresh one
-  const [captchaKey, setCaptchaKey] = useState(0);
-  const refreshCaptcha = () => {
-    setCaptchaToken(null);
-    setCaptchaKey((key) => key + 1);
-  };
+  const captcha = useCaptcha({ errors, handleError });
 
   const invalidForm = useMemo(() => {
     switch (step) {
       case "EMAIL":
-        return captchaInitError
+        return captcha.initError
           ? MESSAGES.ERROR_CAPTCHA_BLOCKED
           : !form.email || !form.email.trim()
             ? "Please enter an email address."
@@ -81,7 +74,7 @@ export function useResetPasswordFlow() {
       default:
         return undefined;
     }
-  }, [step, form, passwordIsStrong, errors, captchaInitError]);
+  }, [step, form, passwordIsStrong, errors, captcha.initError]);
 
   // API FUNCTIONS
   const handleEmailSubmit = async (resend: boolean) => {
@@ -91,21 +84,15 @@ export function useResetPasswordFlow() {
       handleError("email", MESSAGES.ERROR_EMAIL_MISSING);
       return false;
     }
-    if (captchaInitError) {
-      handleError("captcha", MESSAGES.ERROR_CAPTCHA_BLOCKED);
-      return false;
-    }
-    if (!captchaToken) {
-      handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
-      return false;
-    }
+    const captchaToken = captcha.requireToken();
+    if (!captchaToken) return false;
 
     try {
       await clientPost(ROUTES.auth.startPasswordReset, {
         email: form.email,
         captcha_token: captchaToken,
       });
-      refreshCaptcha();
+      captcha.refresh();
       setStep("OTP");
       if (resend) {
         addToast("success", "Email resent.");
@@ -118,7 +105,7 @@ export function useResetPasswordFlow() {
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
         return false;
       }
-      refreshCaptcha();
+      captcha.refresh();
       if (error.rateLimited) {
         handleError("rate_limit", error.formattedMessage);
       } else if (error.data.error.email) {
@@ -217,10 +204,7 @@ export function useResetPasswordFlow() {
     invalidForm,
     errors,
     handleError,
-    captchaKey,
-    captchaInitError,
-    setCaptchaToken,
-    setCaptchaInitError,
+    captcha,
     criteria,
     showCriteria,
     setShowCriteria,

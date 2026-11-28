@@ -22,13 +22,7 @@ export default function Page() {
 
   // Both the submit and resend steps send an email, so both need a token
   const captcha = (
-    <Captcha
-      key={flow.captchaKey}
-      backendVerificationFailed={!!flow.errors.captcha}
-      onTokenChange={flow.setCaptchaToken}
-      onClearBackendError={() => flow.handleError("captcha", "")}
-      onInitError={() => flow.setCaptchaInitError(true)}
-    />
+    <Captcha key={flow.captcha.key} {...flow.captcha.widgetProps} />
   );
 
   switch (flow.step) {
@@ -58,7 +52,7 @@ export default function Page() {
                 label="Submit"
                 tooltip={flow.invalidForm}
                 disabled={
-                  (!isMobile && !!flow.invalidForm) || flow.captchaInitError
+                  (!isMobile && !!flow.invalidForm) || flow.captcha.initError
                 }
                 onClick={() => flow.handleEmailSubmit(false)}
               />

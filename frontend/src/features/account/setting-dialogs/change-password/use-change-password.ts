@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { useSettingsAccount } from "@/features/account/settings/context";
 import PasswordValidation from "@/features/auth/components/password-validation";
+import { useCaptcha } from "@/features/captcha/use-captcha";
 import { OTP_LENGTH } from "@/features/otp/constants";
 import { useToast } from "@/features/system-feedback";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
@@ -53,23 +54,14 @@ export function useChangePasswordFlow() {
 
   const passwordIsStrong = Object.values(criteria).every(Boolean);
 
-  // CAPTCHA STATES
   // Only the forgot password flow needs a token, since it sends an email
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaInitError, setCaptchaInitError] = useState(false);
-  // Tokens are single-use, so changing the key remounts the widget for a fresh one
-  const [captchaKey, setCaptchaKey] = useState(0);
-  const refreshCaptcha = () => {
-    setCaptchaToken(null);
-    setCaptchaKey((key) => key + 1);
-  };
+  const captcha = useCaptcha({ errors, handleError });
 
   const handleOpenChange = (isOpen: boolean) => {
     setOpen(isOpen);
     if (!isOpen) {
       // The widget unmounts with the dialog, so its token and errors go with it
-      setCaptchaToken(null);
-      setCaptchaInitError(false);
+      captcha.reset();
       setForm({
         currentPassword: "",
         newPassword: "",
@@ -123,14 +115,8 @@ export function useChangePasswordFlow() {
 
   // --- API FUNCTIONS ---
   const handleForgotPassword = async (resend: boolean) => {
-    if (captchaInitError) {
-      handleError("captcha", MESSAGES.ERROR_CAPTCHA_BLOCKED);
-      return false;
-    }
-    if (!captchaToken) {
-      handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
-      return false;
-    }
+    const captchaToken = captcha.requireToken();
+    if (!captchaToken) return false;
     clearAllErrors();
 
     try {
@@ -138,7 +124,7 @@ export function useChangePasswordFlow() {
         email,
         captcha_token: captchaToken,
       });
-      refreshCaptcha();
+      captcha.refresh();
       setStep("OTP");
       if (resend) {
         addToast("success", "Email resent.");
@@ -150,7 +136,7 @@ export function useChangePasswordFlow() {
         // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
       } else {
-        refreshCaptcha();
+        captcha.refresh();
         handleError("api", error.formattedMessage);
       }
       return false;
@@ -291,10 +277,7 @@ export function useChangePasswordFlow() {
     invalidForm,
     errors,
     handleError,
-    captchaKey,
-    captchaInitError,
-    setCaptchaToken,
-    setCaptchaInitError,
+    captcha,
     criteria,
     showCriteria,
     setShowCriteria,

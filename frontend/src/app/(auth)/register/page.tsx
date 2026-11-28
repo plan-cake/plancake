@@ -75,13 +75,7 @@ export default function Page() {
           ]}
         >
           <div className="flex flex-col gap-4">
-            <Captcha
-              key={flow.captchaKey}
-              backendVerificationFailed={!!flow.errors.captcha}
-              onTokenChange={flow.setCaptchaToken}
-              onClearBackendError={() => flow.handleError("captcha", "")}
-              onInitError={() => flow.setCaptchaInitError(true)}
-            />
+            <Captcha key={flow.captcha.key} {...flow.captcha.widgetProps} />
             <div className="flex w-full justify-end">
               <ActionButton
                 buttonStyle="primary"
@@ -89,7 +83,7 @@ export default function Page() {
                 tooltip={flow.invalidForm}
                 onClick={flow.handleRegister}
                 disabled={
-                  (!isMobile && !!flow.invalidForm) || flow.captchaInitError
+                  (!isMobile && !!flow.invalidForm) || flow.captcha.initError
                 }
               />
             </div>

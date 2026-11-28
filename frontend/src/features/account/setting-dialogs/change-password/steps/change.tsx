@@ -69,10 +69,12 @@ export default function ChangeStep({ flow }: ChangePasswordStepProps) {
         <button
           type="button"
           onClick={() => flow.handleForgotPassword(false)}
-          disabled={flow.captchaInitError}
+          disabled={flow.captcha.initError}
           className="cursor-pointer border-none bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <LinkText disabled={flow.captchaInitError}>Forgot password?</LinkText>
+          <LinkText disabled={flow.captcha.initError}>
+            Forgot password?
+          </LinkText>
         </button>
       </div>
     </div>

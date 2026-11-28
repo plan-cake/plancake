@@ -68,13 +68,7 @@ export default function ChangePasswordDialog() {
       submitDisabled={!isMobile && !!flow.invalidForm}
     >
       {dialogContent}
-      <Captcha
-        key={flow.captchaKey}
-        backendVerificationFailed={!!flow.errors.captcha}
-        onTokenChange={flow.setCaptchaToken}
-        onClearBackendError={() => flow.handleError("captcha", "")}
-        onInitError={() => flow.setCaptchaInitError(true)}
-      />
+      <Captcha key={flow.captcha.key} {...flow.captcha.widgetProps} />
     </FormDialog>
   );
 }
