@@ -105,7 +105,6 @@ export function useRegisterFlow() {
     } catch (e) {
       const error = e as ApiErrorResponse;
       if (error.rateLimited) {
-        captcha.refresh();
         handleError("rate_limit", error.formattedMessage);
       } else if (error.captchaFailed) {
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
@@ -114,9 +113,9 @@ export function useRegisterFlow() {
       } else if (error.data.error.password) {
         handleError("password", error.data.error.password[0]);
       } else {
-        captcha.refresh();
         handleError("api", error.formattedMessage);
       }
+      captcha.refresh();
       return false;
     }
   };
