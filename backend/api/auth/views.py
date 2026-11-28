@@ -128,47 +128,6 @@ def register(request):
 
 
 @api_endpoint("POST")
-@validate_json_input(EmailSerializer)
-@validate_output(MessageOutputSerializer)
-def resend_register_email(request):
-    """
-    Attempts to resend the verification email for an unverified user account.
-
-    If the email address is either already used for a verified user account, or not
-    associated with an unverified user account, nothing will happen.
-
-    Ideally, the frontend would not allow the user to call this endpoint if the
-    verification code would already have expired. Instead, the user should be prompted to
-    register again.
-    """
-    email = request.validated_data.get("email")
-
-    check_rate_limit(request, ThrottleScopes.RESEND_EMAIL)
-
-    try:
-        unverified_user = UnverifiedUserAccount.objects.get(
-            email=email,
-            created_at__gte=datetime.now() - timedelta(seconds=EMAIL_CODE_EXP_SECONDS),
-        )
-        logger.debug(
-            "Verification code for %s: %s",
-            email,
-            unverified_user.verification_code,
-        )
-
-        send_templated_email(
-            to_email=email,
-            template_key=EmailTemplateKey.EMAIL_VERIFICATION_CODE,
-            context={"code": unverified_user.verification_code},
-        )
-
-    except UnverifiedUserAccount.DoesNotExist:
-        logger.info("Unverified user with email %s does not exist!", email)
-
-    return Response({"message": ["Verification email resent."]}, status=200)
-
-
-@api_endpoint("POST")
 @validate_json_input(VerificationCodeSerializer)
 @validate_output(MessageOutputSerializer)
 def verify_email(request):

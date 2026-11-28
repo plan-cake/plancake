@@ -20,6 +20,10 @@ export default function Page() {
   const flow = useRegisterFlow();
   const verify = useGuardedSubmit(() => flow.handleVerifyOTP());
 
+  const captcha = (
+    <Captcha key={flow.captcha.key} {...flow.captcha.widgetProps} />
+  );
+
   switch (flow.step) {
     case "REGISTRATION":
       return (
@@ -75,7 +79,7 @@ export default function Page() {
           ]}
         >
           <div className="flex flex-col gap-4">
-            <Captcha key={flow.captcha.key} {...flow.captcha.widgetProps} />
+            {captcha}
             <div className="flex w-full justify-end">
               <ActionButton
                 buttonStyle="primary"
@@ -125,17 +129,22 @@ export default function Page() {
               />,
             ]}
           >
-            <OTPModule
-              value={flow.form.verificationCode}
-              onValueChange={(val) => flow.updateForm("verificationCode", val)}
-              email={flow.form.email}
-              relevantError={
-                flow.errors.verificationCode ||
-                flow.errors.api ||
-                flow.errors.rate_limit
-              }
-              onResend={flow.handleResendEmail}
-            />
+            <div className="space-y-4">
+              {captcha}
+              <OTPModule
+                value={flow.form.verificationCode}
+                onValueChange={(val) =>
+                  flow.updateForm("verificationCode", val)
+                }
+                email={flow.form.email}
+                relevantError={
+                  flow.errors.verificationCode ||
+                  flow.errors.api ||
+                  flow.errors.rate_limit
+                }
+                onResend={flow.handleResendEmail}
+              />
+            </div>
           </MessagePage>
         </form>
       );

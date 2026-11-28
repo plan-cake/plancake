@@ -62,13 +62,6 @@ export const ROUTES = {
       "/auth/register/",
     ),
     /**
-     * Attempts to resend the verification email for an unverified user account.
-     * @method POST
-     */
-    resendRegisterEmail: route<MessageResponse, Email>(
-      "/auth/resend-register-email/",
-    ),
-    /**
      * Verifies the email address of an unverified user account.
      * @method POST
      * @throws 400 - If the verification code is invalid.

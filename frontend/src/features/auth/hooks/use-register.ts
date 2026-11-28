@@ -118,16 +118,11 @@ export function useRegisterFlow() {
   };
 
   const handleResendEmail = async () => {
-    try {
-      await clientPost(ROUTES.auth.resendRegisterEmail, {
-        email: form.email,
-      });
+    if (await handleRegister()) {
       addToast("success", "Email resent.");
       return true;
-    } catch (e) {
-      handleError("api", (e as ApiErrorResponse).formattedMessage);
-      return false;
     }
+    return false;
   };
 
   const handleVerifyOTP = async () => {
