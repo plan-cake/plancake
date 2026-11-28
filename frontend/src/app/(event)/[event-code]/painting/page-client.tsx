@@ -271,10 +271,7 @@ export default function ClientPage({
         // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
         return false;
-      }
-      // Tokens are single-use, so get a fresh one for the next attempt
-      captcha.refresh();
-      if (error.rateLimited) {
+      } else if (error.rateLimited) {
         handleError(
           "rate_limit",
           error.formattedMessage || MESSAGES.ERROR_RATE_LIMIT,
@@ -282,6 +279,8 @@ export default function ClientPage({
       } else {
         addToast("error", error.formattedMessage);
       }
+      // Tokens are single-use, so get a fresh one for the next attempt
+      captcha.refresh();
       return false;
     }
   };

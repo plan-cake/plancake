@@ -107,7 +107,9 @@ export function useRegisterFlow() {
       if (error.rateLimited) {
         handleError("rate_limit", error.formattedMessage);
       } else if (error.captchaFailed) {
+        // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
+        return false;
       } else if (error.data.error.email) {
         handleError("email", error.data.error.email[0]);
       } else if (error.data.error.password) {
@@ -115,6 +117,7 @@ export function useRegisterFlow() {
       } else {
         handleError("api", error.formattedMessage);
       }
+      // Tokens are single-use, so get a fresh one for the next attempt
       captcha.refresh();
       return false;
     }

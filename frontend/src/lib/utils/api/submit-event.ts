@@ -87,14 +87,13 @@ export default async function submitEvent(
       // The widget opens its own challenge dialog, which provides a new token
       handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
       return false;
-    }
-    // Tokens are single-use, so get a fresh one for the next attempt
-    refreshCaptcha();
-    if (error.rateLimited) {
+    } else if (error.rateLimited) {
       handleError("rate_limit", error.formattedMessage);
     } else {
       handleError("toast", error.formattedMessage);
     }
+    // Tokens are single-use, so get a fresh one for the next attempt
+    refreshCaptcha();
     return false;
   }
 }

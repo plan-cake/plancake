@@ -135,10 +135,12 @@ export function useChangePasswordFlow() {
       if (error.captchaFailed) {
         // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
+        return false;
       } else {
-        captcha.refresh();
         handleError("api", error.formattedMessage);
       }
+      // Tokens are single-use, so get a fresh one for the next attempt
+      captcha.refresh();
       return false;
     }
   };
