@@ -170,12 +170,10 @@ export function useChangePasswordFlow() {
       const error = e as ApiErrorResponse;
       if (error.rateLimited) {
         handleError("rate_limit", error.formattedMessage);
+      } else if (error.data.error.verification_code) {
+        handleError("verificationCode", error.data.error.verification_code[0]);
       } else {
-        handleError(
-          "verificationCode",
-          error.formattedMessage.split("Verification Code: ")[1] ||
-            error.formattedMessage,
-        );
+        handleError("api", error.formattedMessage);
       }
       return false;
     }
