@@ -109,6 +109,10 @@ export function useRegisterFlow() {
         handleError("rate_limit", error.formattedMessage);
       } else if (error.captchaFailed) {
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
+      } else if (error.data.error.email) {
+        handleError("email", error.data.error.email[0]);
+      } else if (error.data.error.password) {
+        handleError("password", error.data.error.password[0]);
       } else {
         captcha.refresh();
         handleError("api", error.formattedMessage);
