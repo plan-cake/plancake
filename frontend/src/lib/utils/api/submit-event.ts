@@ -34,6 +34,7 @@ export default async function submitEvent(
   type: EventEditorType,
   eventType: EventType,
   captchaToken: string | null,
+  refreshCaptcha: () => void,
   onSuccess: (code: string) => void,
   handleError: (field: string, message: string) => void,
 ): Promise<boolean> {
@@ -82,10 +83,15 @@ export default async function submitEvent(
     }
   } catch (e) {
     const error = e as ApiErrorResponse;
+    if (error.captchaFailed) {
+      // The widget opens its own challenge dialog, which provides a new token
+      handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
+      return false;
+    }
+    // Tokens are single-use, so get a fresh one for the next attempt
+    refreshCaptcha();
     if (error.rateLimited) {
       handleError("rate_limit", error.formattedMessage);
-    } else if (error.captchaFailed) {
-      handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
     } else {
       handleError("toast", error.formattedMessage);
     }

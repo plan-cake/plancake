@@ -153,6 +153,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
         type,
         eventRange.type,
         captcha.token,
+        captcha.refresh,
         (code: string) => router.push(`/${code}`),
         handleError,
       );

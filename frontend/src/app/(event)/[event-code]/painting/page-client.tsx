@@ -267,13 +267,18 @@ export default function ClientPage({
       return true;
     } catch (e) {
       const error = e as ApiErrorResponse;
+      if (error.captchaFailed) {
+        // The widget opens its own challenge dialog, which provides a new token
+        handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
+        return false;
+      }
+      // Tokens are single-use, so get a fresh one for the next attempt
+      captcha.refresh();
       if (error.rateLimited) {
         handleError(
           "rate_limit",
           error.formattedMessage || MESSAGES.ERROR_RATE_LIMIT,
         );
-      } else if (error.captchaFailed) {
-        handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
       } else {
         addToast("error", error.formattedMessage);
       }
