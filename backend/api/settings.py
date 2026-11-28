@@ -113,7 +113,6 @@ class ThrottleScopes:
     USER_ACCOUNT_CREATION = ThrottleScope(
         "user_account_creation", "User account creation"
     )
-    RESEND_EMAIL = ThrottleScope("resend_email", "Email resend")
     GUEST_ACCOUNT_CREATION = ThrottleScope(
         "guest_account_creation", "Guest account creation"
     )
@@ -132,7 +131,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         ThrottleScopes.GLOBAL.key: "300/min",
         ThrottleScopes.USER_ACCOUNT_CREATION.key: "100/min",
-        ThrottleScopes.RESEND_EMAIL.key: "20/hour",
         ThrottleScopes.GUEST_ACCOUNT_CREATION.key: "100/min",
         ThrottleScopes.LOGIN.key: "30/hour",
         ThrottleScopes.PASSWORD_RESET.key: "10/hour",
