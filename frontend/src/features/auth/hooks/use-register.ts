@@ -73,9 +73,6 @@ export function useRegisterFlow() {
   const handleRegister = async () => {
     clearAllErrors();
 
-    const captchaToken = captcha.requireToken();
-    if (!captchaToken) return false;
-
     if (!form.email || !form.email.trim()) {
       handleError("email", MESSAGES.ERROR_EMAIL_MISSING);
       return false;
@@ -92,6 +89,9 @@ export function useRegisterFlow() {
       handleError("confirmPassword", MESSAGES.ERROR_PASSWORD_MISMATCH);
       return false;
     }
+
+    const captchaToken = captcha.requireToken();
+    if (!captchaToken) return false;
 
     try {
       await clientPost(ROUTES.auth.register, {
