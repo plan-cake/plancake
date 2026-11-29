@@ -14,16 +14,16 @@ export function useCaptcha({ errors, handleError }: FormErrors) {
   // Tokens are single-use, so changing the key remounts the widget for a fresh one
   const [key, setKey] = useState(0);
 
-  /** Discards the current token and remounts the widget to get a new one. */
-  const refresh = () => {
-    setToken(null);
-    setKey((k) => k + 1);
-  };
-
   /** Clears all state, for when the widget unmounts (e.g. a dialog closing). */
   const reset = () => {
     setToken(null);
     setInitError(false);
+  };
+
+  /** Discards the current token and remounts the widget to get a new one. */
+  const refresh = () => {
+    reset();
+    setKey((k) => k + 1);
   };
 
   /** The CAPTCHA error, or null if there is none. */
