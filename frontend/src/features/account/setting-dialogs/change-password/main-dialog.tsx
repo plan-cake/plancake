@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-import Captcha from "@/components/captcha";
 import ChangeStep from "@/features/account/setting-dialogs/change-password/steps/change";
 import OtpStep from "@/features/account/setting-dialogs/change-password/steps/otp";
 import ResetStep from "@/features/account/setting-dialogs/change-password/steps/reset";
 import { useChangePasswordFlow } from "@/features/account/setting-dialogs/change-password/use-change-password";
 import EmptyButton from "@/features/button/components/empty";
+import CaptchaWidget from "@/features/captcha/components/widget";
 import { FormDialog } from "@/features/system-feedback";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
 
@@ -68,7 +68,7 @@ export default function ChangePasswordDialog() {
       submitDisabled={!isMobile && !!flow.invalidForm}
     >
       {dialogContent}
-      <Captcha key={flow.captcha.key} {...flow.captcha.widgetProps} />
+      <CaptchaWidget key={flow.captcha.key} {...flow.captcha.widgetProps} />
     </FormDialog>
   );
 }

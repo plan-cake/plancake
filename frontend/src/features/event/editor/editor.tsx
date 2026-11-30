@@ -5,7 +5,6 @@ import { memo, useMemo, useState } from "react";
 import { ClockIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import Captcha from "@/components/captcha";
 import MobileFooterIsland from "@/components/mobile-footer-island";
 import SegmentedControl from "@/components/segmented-control";
 import TextInputField from "@/components/text-input-field";
@@ -14,6 +13,7 @@ import checkUnselectedRange from "@/core/event/lib/unselected-range";
 import { EventInformation } from "@/core/event/types";
 import ActionButton from "@/features/button/components/action";
 import LinkButton from "@/features/button/components/link";
+import CaptchaWidget from "@/features/captcha/components/widget";
 import { useCaptcha } from "@/features/captcha/use-captcha";
 import GridPageDaysSelector from "@/features/event/components/selectors/grid-page-days";
 import TimeSelector from "@/features/event/components/selectors/time";
@@ -216,7 +216,9 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
         <RateLimitBanner>{errors.rate_limit}</RateLimitBanner>
       )}
 
-      {type === "new" && <Captcha key={captcha.key} {...captcha.widgetProps} />}
+      {type === "new" && (
+        <CaptchaWidget key={captcha.key} {...captcha.widgetProps} />
+      )}
 
       <div className="-mb-1 flex w-full items-center justify-between">
         <div className="mb-4 w-full md:w-1/2">

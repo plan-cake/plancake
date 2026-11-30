@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import Captcha from "@/components/captcha";
 import AuthPageLayout from "@/components/layout/auth-page";
 import MessagePage from "@/components/layout/message-page";
 import LinkText from "@/components/link-text";
@@ -11,6 +10,7 @@ import { useRegisterFlow } from "@/features/auth/hooks/use-register";
 import ActionButton from "@/features/button/components/action";
 import EmptyButton from "@/features/button/components/empty";
 import LinkButton from "@/features/button/components/link";
+import CaptchaWidget from "@/features/captcha/components/widget";
 import OTPModule from "@/features/otp/otp-module";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
 import { useGuardedSubmit } from "@/lib/hooks/use-guarded-submit";
@@ -21,7 +21,7 @@ export default function Page() {
   const verify = useGuardedSubmit(() => flow.handleVerifyOTP());
 
   const captcha = (
-    <Captcha key={flow.captcha.key} {...flow.captcha.widgetProps} />
+    <CaptchaWidget key={flow.captcha.key} {...flow.captcha.widgetProps} />
   );
 
   switch (flow.step) {

@@ -6,13 +6,13 @@ import { parseISO } from "date-fns";
 import { Columns3Icon, GlobeIcon } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
 
-import Captcha from "@/components/captcha";
 import Checkbox from "@/components/checkbox";
 import MobileFooterIsland from "@/components/mobile-footer-island";
 import TextInputField from "@/components/text-input-field";
 import { useAvailability } from "@/core/availability/use-availability";
 import { EventRange } from "@/core/event/types";
 import ActionButton from "@/features/button/components/action";
+import CaptchaWidget from "@/features/captcha/components/widget";
 import { useCaptcha } from "@/features/captcha/use-captcha";
 import { MAX_DISPLAY_NAME_LENGTH } from "@/features/event/availability/constants";
 import { validateAvailabilityData } from "@/features/event/availability/validate-data";
@@ -355,7 +355,7 @@ export default function ClientPage({
       )}
 
       {/* CAPTCHA + Error */}
-      <Captcha key={captcha.key} {...captcha.widgetProps} />
+      <CaptchaWidget key={captcha.key} {...captcha.widgetProps} />
 
       {/* Header and Button Row */}
       <div className="flex w-full flex-wrap justify-between md:flex-row">
