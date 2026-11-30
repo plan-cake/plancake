@@ -37,7 +37,10 @@ export async function middleware(request: NextRequest) {
   if (!isMaintenanceFile && (await isMaintenanceMode())) {
     // Rewrite instead of redirect so the URL is unchanged and users can refresh and get
     // to their page when maintenance ends
-    return NextResponse.rewrite(new URL("/maintenance.html", request.url));
+    return NextResponse.rewrite(new URL("/maintenance.html", request.url), {
+      // Return a 503 status so web crawlers know to come back later for indexing
+      status: 503,
+    });
   }
 
   // Clone the request headers and inject the exact pathname into a custom header.
