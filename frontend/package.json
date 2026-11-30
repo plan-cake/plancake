@@ -72,7 +72,8 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "sharp@0.34.4": true,
-    "unrs-resolver@1.7.2": true
+    "unrs-resolver@1.7.2": true,
+    "@parcel/watcher@2.6.0": true,
+    "sharp@0.34.5": true
   }
 }
