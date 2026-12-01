@@ -18,6 +18,7 @@ export type TextInputFieldProps = {
   onFocus?: () => void;
   onBlur?: () => void;
   error?: string;
+  inlineErrorPosition?: "top" | "bottom";
   className?: string;
   showPasswordCriteria?: boolean;
   passwordCriteria?: { [key: string]: boolean };
@@ -39,6 +40,7 @@ export default function TextInputField(props: TextInputFieldProps) {
     onFocus,
     onBlur,
     error,
+    inlineErrorPosition = "bottom",
     className,
     showPasswordCriteria = false,
     passwordCriteria = {},
@@ -89,32 +91,32 @@ export default function TextInputField(props: TextInputFieldProps) {
     activeError ? "border-error" : "border-foreground",
   );
 
+  const inlineError = (className?: string) =>
+    style === "inline" && activeError ? (
+      <p
+        id={errorId}
+        className={cn("text-error flex items-center gap-1 text-sm", className)}
+        aria-live="polite"
+      >
+        <TriangleAlertIcon
+          className="inline h-4 w-4 shrink-0"
+          strokeWidth={2}
+        />
+        {activeError ? activeError : "Error Placeholder"}
+      </p>
+    ) : null;
+
   return (
     <div
       className={cn(style === "inline" ? "inline-block" : "w-full", className)}
     >
       {style === "inline" && (
-        <>
-          <label htmlFor={id} className="sr-only">
-            {label}
-          </label>
-
-          {/* --- inline error layout --- */}
-          {activeError && (
-            <p
-              id={errorId}
-              className="text-error flex items-center gap-1 text-sm"
-              aria-live="polite"
-            >
-              <TriangleAlertIcon
-                className="inline h-4 w-4 shrink-0"
-                strokeWidth={2}
-              />
-              {activeError ? activeError : "Error Placeholder"}
-            </p>
-          )}
-        </>
+        <label htmlFor={id} className="sr-only">
+          {label}
+        </label>
       )}
+
+      {inlineErrorPosition === "top" && inlineError()}
 
       <div className="relative">
         {/* --- input field --- */}
@@ -231,6 +233,8 @@ export default function TextInputField(props: TextInputFieldProps) {
           </button>
         )}
       </div>
+
+      {inlineErrorPosition === "bottom" && inlineError("mt-1")}
 
       <PasswordCriteria
         open={showPasswordCriteria}

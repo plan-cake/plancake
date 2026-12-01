@@ -503,6 +503,7 @@ function DisplayNameInput({
             onChange={handleNameChange}
             placeholder="add your name"
             error={errors.displayName}
+            inlineErrorPosition="top"
             maxLength={{
               length: MAX_DISPLAY_NAME_LENGTH,
               error: MESSAGES.ERROR_NAME_LENGTH,
