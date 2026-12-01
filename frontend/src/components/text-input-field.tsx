@@ -147,7 +147,7 @@ export default function TextInputField(props: TextInputFieldProps) {
             "peer w-full bg-transparent",
             "focus:outline-none",
             style === "inline"
-              ? "border-b-1 border-foreground/60 px-2"
+              ? "border-b-1 border-foreground/60 px-1"
               : // Transparent border for proper spacing, actual border handled separately
                 "rounded-full border border-transparent px-4 py-2",
             isPassword && "pr-10",
