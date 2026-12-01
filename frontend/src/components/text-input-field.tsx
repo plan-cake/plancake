@@ -6,19 +6,16 @@ import PasswordCriteria from "@/features/auth/components/password-criteria";
 import { cn } from "@/lib/utils/classname";
 
 type FieldType = "text" | "email" | "password";
-type FieldStyle = "outlined" | "inline";
 
-export type TextInputFieldProps = {
+type BaseProps = {
   id: string;
   type: FieldType;
-  style: FieldStyle;
   label: string;
   value: string;
   onChange: (value: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
   error?: string;
-  inlineErrorPosition?: "top" | "bottom";
   className?: string;
   showPasswordCriteria?: boolean;
   passwordCriteria?: { [key: string]: boolean };
@@ -28,6 +25,18 @@ export type TextInputFieldProps = {
     error: string;
   };
 };
+
+type OutlinedProps = BaseProps & {
+  style: "outlined";
+  inlineErrorPosition?: never;
+};
+
+type InlineProps = BaseProps & {
+  style: "inline";
+  inlineErrorPosition?: "top" | "bottom";
+};
+
+type TextInputFieldProps = OutlinedProps | InlineProps;
 
 export default function TextInputField(props: TextInputFieldProps) {
   const {
