@@ -424,7 +424,7 @@ export default function ClientPage({
           rightButtons={[submitButton(false)]}
           viewTransitionName="painting-island"
         >
-          <div className="mx-3 -mt-2">
+          <div className="mx-3 mt-2">
             <DisplayNameInput
               errors={errors}
               session={session}
@@ -497,8 +497,8 @@ function DisplayNameInput({
           <TextInputField
             id="displayName"
             type="text"
-            label="Display name"
             style="inline"
+            label="Display name"
             value={displayName}
             onChange={handleNameChange}
             placeholder="add your name"
