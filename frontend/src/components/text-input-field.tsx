@@ -108,7 +108,7 @@ export default function TextInputField(props: TextInputFieldProps) {
 
   return (
     <div
-      className={cn(style === "inline" ? "inline-block" : "w-full", className)}
+      className={cn(style === "inline" && "inline-block", "w-full", className)}
     >
       {style === "inline" && (
         <label htmlFor={id} className="sr-only">
@@ -132,12 +132,12 @@ export default function TextInputField(props: TextInputFieldProps) {
           aria-invalid={!!activeError}
           aria-describedby={activeError ? errorId : undefined}
           className={cn(
-            "peer bg-transparent",
+            "peer w-full bg-transparent",
             "focus:outline-none",
             style === "inline"
               ? "border-b-1 border-foreground/60 px-2"
               : // Transparent border for proper spacing, actual border handled separately
-                "w-full rounded-full border border-transparent px-4 py-2",
+                "rounded-full border border-transparent px-4 py-2",
             isPassword && "pr-10",
           )}
         />
