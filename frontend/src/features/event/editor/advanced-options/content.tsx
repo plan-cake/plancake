@@ -1,7 +1,8 @@
-import { GlobeIcon, LinkIcon, TriangleAlertIcon } from "lucide-react";
+import { GlobeIcon, LinkIcon } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
 
 import InfoPoint from "@/components/info-point";
+import TextInputField from "@/components/text-input-field";
 import { useEventContext } from "@/core/event/context";
 import TimeZoneSelector from "@/features/event/components/selectors/timezone";
 import { AdvancedOptionsProps } from "@/features/event/editor/advanced-options/props";
@@ -13,7 +14,6 @@ import { MESSAGES } from "@/lib/messages";
 import { clientPost } from "@/lib/utils/api/client-fetch";
 import { ROUTES } from "@/lib/utils/api/endpoints";
 import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
-import { cn } from "@/lib/utils/classname";
 
 export default function AdvancedOptionsContent({
   isEditing,
@@ -28,7 +28,7 @@ export default function AdvancedOptionsContent({
 
   const checkCodeValidity = (code: string): boolean => {
     if (code.length > MAX_EVENT_CODE_LENGTH) {
-      handleError("customCode", MESSAGES.ERROR_EVENT_CODE_LENGTH);
+      // handleError is called by TextInputField, this checks to avoid making an API call
       return false;
     } else if (!VALID_EVENT_CODE_REGEX.test(code)) {
       handleError("customCode", MESSAGES.ERROR_EVENT_CODE_FORMAT);
@@ -51,11 +51,10 @@ export default function AdvancedOptionsContent({
     }
   }, 500);
 
-  const handleCustomCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    setCustomCode(newValue);
-    if (newValue && checkCodeValidity(newValue)) {
-      checkCodeAvailability(newValue);
+  const handleCustomCodeChange = (value: string) => {
+    setCustomCode(value);
+    if (value && checkCodeValidity(value)) {
+      checkCodeAvailability(value);
     }
   };
 
@@ -117,28 +116,21 @@ export default function AdvancedOptionsContent({
             className="h-5 w-5 opacity-75"
           />
         </div>
-        <input
+        <TextInputField
           id="custom-code-input"
           type="text"
+          style="inline"
+          label="Custom Event Code"
           value={customCode}
           onChange={handleCustomCodeChange}
           placeholder="optional"
-          disabled={isEditing}
-          className={cn(
-            "border-b-1 border-foreground/60 w-full focus:outline-none",
-            isEditing && "cursor-not-allowed opacity-50",
-            errors.customCode ? "border-error placeholder:text-error" : "",
-          )}
+          error={errors.customCode}
+          maxLength={{
+            length: MAX_EVENT_CODE_LENGTH,
+            error: MESSAGES.ERROR_EVENT_CODE_LENGTH,
+          }}
+          // disabled={isEditing}
         />
-        {errors.customCode && (
-          <div className="text-error flex items-center gap-1 text-sm">
-            <TriangleAlertIcon
-              className="inline h-4 w-4 shrink-0"
-              strokeWidth={2}
-            />
-            {errors.customCode}
-          </div>
-        )}
       </div>
     </div>
   );
