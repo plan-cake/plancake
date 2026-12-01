@@ -104,7 +104,10 @@ export default function TextInputField(props: TextInputFieldProps) {
     style === "inline" && activeError ? (
       <p
         id={errorId}
-        className={cn("text-error flex items-center gap-1 text-sm", className)}
+        className={cn(
+          "text-error flex items-center gap-1 text-sm font-normal",
+          className,
+        )}
         aria-live="polite"
       >
         <TriangleAlertIcon
