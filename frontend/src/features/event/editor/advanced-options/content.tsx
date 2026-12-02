@@ -9,7 +9,6 @@ import {
   MAX_EVENT_CODE_LENGTH,
   VALID_EVENT_CODE_REGEX,
 } from "@/features/event/editor/constants";
-import ShortcutTrigger from "@/features/system-feedback/hotkeys/components/shortcut-trigger";
 import { MESSAGES } from "@/lib/messages";
 import { clientPost } from "@/lib/utils/api/client-fetch";
 import { ROUTES } from "@/lib/utils/api/endpoints";
@@ -89,18 +88,12 @@ export default function AdvancedOptionsContent({
           <GlobeIcon className="h-4 w-4" strokeWidth={2} />
           Timezone
         </label>
-        <ShortcutTrigger
-          hotkey="z"
-          selector="#timezone-select"
-          tooltipSide="right"
-        >
-          <TimeZoneSelector
-            id="timezone-select"
-            value={eventRange.timezone}
-            onChange={setTimezone}
-            useShortcut={true}
-          />
-        </ShortcutTrigger>
+        <TimeZoneSelector
+          id="timezone-select"
+          value={eventRange.timezone}
+          onChange={setTimezone}
+          useShortcut={false}
+        />
       </div>
 
       <div className="flex flex-col gap-1">

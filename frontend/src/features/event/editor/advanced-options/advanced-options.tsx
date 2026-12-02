@@ -26,6 +26,11 @@ export default function AdvancedOptions(props: AdvancedOptionsProps) {
         hasErrors ? <TriangleAlertIcon strokeWidth={2} /> : <Settings2Icon />
       }
       label="Advanced Options"
+      hotkey={{
+        type: "shortcut",
+        keys: "a",
+        shortcutTooltipSide: "right",
+      }}
       className={cn(
         "border",
         open ? "border-accent" : "border-transparent",
