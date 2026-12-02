@@ -2,7 +2,6 @@
 
 import { memo, useMemo, useState } from "react";
 
-import { ClockIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import Captcha from "@/components/captcha";
@@ -15,18 +14,18 @@ import { EventInformation } from "@/core/event/types";
 import ActionButton from "@/features/button/components/action";
 import LinkButton from "@/features/button/components/link";
 import GridPageDaysSelector from "@/features/event/components/selectors/grid-page-days";
-import TimeSelector from "@/features/event/components/selectors/time";
 import AdvancedOptions from "@/features/event/editor/advanced-options/advanced-options";
 import { MAX_TITLE_LENGTH } from "@/features/event/editor/constants";
 import DateRangeSelection from "@/features/event/editor/dates/date-selector";
+import TimeRangeSelection from "@/features/event/editor/times/time-selector";
 import { EventEditorType } from "@/features/event/editor/types";
 import { validateEventData } from "@/features/event/editor/validate-data";
 import CalendarGrid from "@/features/event/grid/calendar/grid";
 import DateTimeGrid from "@/features/event/grid/date-time/grid";
 import useGridPageDays from "@/features/event/grid/date-time/lib/use-page-days";
 import HeaderSpacer from "@/features/header/components/header-spacer";
-import FormSelectorField from "@/features/selector/components/selector-field";
 import { RateLimitBanner } from "@/features/system-feedback";
+import ShortcutTrigger from "@/features/system-feedback/hotkeys/components/shortcut-trigger";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
 import { MESSAGES } from "@/lib/messages";
 import submitEvent from "@/lib/utils/api/submit-event";
@@ -60,8 +59,6 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
     clearAllErrors,
     handleGenericError,
     batchHandleErrors,
-    setStartTime,
-    setEndTime,
   } = useEventContext();
   const { title, customCode, eventRange, timeslots } = state;
   const { gridPageDays, gridPageDaysOptions, setGridPageDays } =
@@ -78,7 +75,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
   const isMobile = useCheckMobile();
 
   const Grid =
-    state.eventRange.type === "calendar"
+    eventRange.type === "calendar"
       ? MemoizedCalendarGrid
       : MemoizedDateTimeGrid;
 
@@ -169,11 +166,12 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
   };
 
   // REUSED COMPONENTS
-  const cancelButton = (
+  const cancelButton = (desktop: boolean) => (
     <LinkButton
       buttonStyle="transparent"
       label="Cancel Edits"
       href={`/${initialData?.customCode}`}
+      hotkey={desktop ? { keys: "c", type: "shortcut" } : undefined}
     />
   );
 
@@ -185,6 +183,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
       onClick={submitEventInfo}
       disabled={(desktop && !!invalidForm) || captchaInitError}
       loadOnSuccess
+      hotkey={desktop ? { keys: "mod+enter" } : undefined}
     />
   );
   const grid = (
@@ -210,7 +209,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
   );
 
   return (
-    <div className="flex min-h-dvh flex-col space-y-4 pl-6 pr-6">
+    <div className="flex min-h-dvh flex-col gap-4 px-6">
       <HeaderSpacer />
 
       {/* Rate Limit Error */}
@@ -227,98 +226,78 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
         />
       )}
 
-      <div className="-mb-1 flex w-full items-center justify-between">
-        <div className="mb-4 w-full md:w-1/2">
-          <TextInputField
-            id={"event-name"}
-            type="text"
-            style="inline"
-            label="Event Name"
-            value={title}
-            onChange={setTitle}
-            error={errors.title || errors.api}
-            className="text-2xl font-bold"
-            maxLength={{
-              length: MAX_TITLE_LENGTH,
-              error: MESSAGES.ERROR_EVENT_NAME_LENGTH,
-            }}
-          />
-        </div>
-        <div className="hidden gap-2 md:flex">
-          {type === "edit" && cancelButton}
-          {submitButton(true)}
-        </div>
-      </div>
-
       <div
         className={cn(
-          "w-full grid-cols-1 gap-y-2",
-          mobileTab === "preview" ? "hidden md:grid" : "grid",
-          "md:grow md:grid-cols-[auto_1fr] md:grid-rows-[auto_repeat(8,minmax(0,25px))_1fr_25px] md:gap-x-4 md:gap-y-2",
+          "grid grid-cols-1 gap-2",
+          "md:grow md:grid-cols-[auto_1fr] md:grid-rows-[auto_auto_1fr]",
         )}
       >
-        <DateRangeSelection editing={type === "edit"} />
-
-        {state.eventRange.type !== "calendar" && (
-          <div className="flex flex-col gap-1">
-            <div
-              className={`flex items-center gap-2 font-bold md:col-start-1 md:row-start-2 ${errors.timeRange ? "text-error" : ""}`}
+        <div className="col-span-full flex items-start justify-between">
+          <div className="w-full md:w-1/2">
+            <ShortcutTrigger
+              hotkey="n"
+              selector="#event-name"
+              tooltipSide="right"
             >
-              <ClockIcon className="h-4 w-4" strokeWidth={2} />
-              Possible Times
-              {errors.timeRange && (
-                <TriangleAlertIcon className="h-4 w-4" strokeWidth={2} />
-              )}
-            </div>
-            <div className="flex flex-col gap-2 md:col-start-1 md:row-span-8 md:row-start-3">
-              <FormSelectorField label="FROM" htmlFor="from-time-dropdown">
-                <TimeSelector
-                  id="from-time-dropdown"
-                  value={eventRange.timeRange.from}
-                  onChange={setStartTime}
-                  placeholder="Start Time"
-                  dialogTitle="Select Start Time"
-                />
-              </FormSelectorField>
+              <TextInputField
+                id={"event-name"}
+                type="text"
+                style="inline"
+                label="Event Name"
+                value={title}
+                onChange={setTitle}
+                error={errors.title || errors.api}
+                className="text-2xl font-bold"
+                maxLength={{
+                  length: MAX_TITLE_LENGTH,
+                  error: MESSAGES.ERROR_EVENT_NAME_LENGTH,
+                }}
+              />
+            </ShortcutTrigger>
+          </div>
+          <div className="hidden gap-2 md:flex">
+            {type === "edit" && cancelButton(true)}
+            {submitButton(true)}
+          </div>
+        </div>
 
-              <FormSelectorField label="UNTIL" htmlFor="to-time-dropdown">
-                <TimeSelector
-                  id="to-time-dropdown"
-                  value={eventRange.timeRange.to}
-                  onChange={setEndTime}
-                  placeholder="End Time"
-                  dialogTitle="Select End Time"
-                />
-              </FormSelectorField>
+        <div
+          className={
+            // Hide everything but the title on the mobile preview tab
+            mobileTab === "details" ? "contents" : "hidden md:contents"
+          }
+        >
+          <DateRangeSelection editing={type === "edit"} />
+
+          <div className="flex flex-col gap-2">
+            {eventRange.type !== "calendar" && <TimeRangeSelection />}
+
+            <div className="pt-2 md:mt-auto">
+              <AdvancedOptions isEditing={type === "edit"} errors={errors} />
             </div>
           </div>
-        )}
-
-        <div className="md:content pt-1 md:col-start-1 md:row-start-10 md:flex md:max-w-[250px] md:items-end">
-          <AdvancedOptions isEditing={type === "edit"} errors={errors} />
         </div>
-        <div className="h-16 md:hidden" />
-        <div className="hidden flex-1 md:col-start-2 md:row-span-9 md:row-start-2 md:block">
-          <div className="relative h-full w-full grow">
-            <div className="bg-panel absolute inset-0 flex flex-col justify-between gap-2 rounded-3xl px-2 py-4">
-              <div className="min-h-0 flex-1 px-2">{grid}</div>
-              {gridDisplayed && (
-                <div className="flex items-center justify-between pl-4 pr-2 text-sm">
-                  {previewText}
-                  {showGridPageDaysSelector && (
-                    <div className="flex flex-none items-center gap-2">
-                      <p className="opacity-75">Days per page:</p>
-                      <GridPageDaysSelector
-                        id="grid-page-days-selector-desktop"
-                        value={gridPageDays}
-                        options={gridPageDaysOptions}
-                        onChange={setGridPageDays}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+
+        <div className="relative hidden md:block">
+          <div className="bg-panel absolute inset-0 flex flex-col justify-between gap-2 rounded-3xl px-2 py-4">
+            <div className="min-h-0 flex-1 px-2">{grid}</div>
+            {gridDisplayed && (
+              <div className="flex items-center justify-between pl-4 pr-2 text-sm">
+                {previewText}
+                {showGridPageDaysSelector && (
+                  <div className="flex flex-none items-center gap-2">
+                    <p className="opacity-75">Days per page:</p>
+                    <GridPageDaysSelector
+                      id="grid-page-days-selector-desktop"
+                      value={gridPageDays}
+                      options={gridPageDaysOptions}
+                      onChange={setGridPageDays}
+                      useShortcut={false}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -341,6 +320,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
                   value={gridPageDays}
                   options={gridPageDaysOptions}
                   onChange={setGridPageDays}
+                  useShortcut={false}
                 />
               </div>
             )}
@@ -351,7 +331,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
       {/* This z-index is necessary to avoid the time column overlapping */}
       <div className="z-10">
         <MobileFooterIsland
-          leftButtons={type === "edit" ? [cancelButton] : undefined}
+          leftButtons={type === "edit" ? [cancelButton(false)] : undefined}
           rightButtons={[submitButton(false)]}
         >
           <SegmentedControl

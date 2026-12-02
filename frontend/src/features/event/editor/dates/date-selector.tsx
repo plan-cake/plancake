@@ -1,9 +1,5 @@
 import { parseISO } from "date-fns";
-import {
-  CalendarRangeIcon,
-  CalendarsIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { CalendarRangeIcon, CalendarsIcon } from "lucide-react";
 
 import { useEventContext } from "@/core/event/context";
 import {
@@ -18,8 +14,9 @@ import DateRangePopover from "@/features/event/editor/dates/date-range/popover";
 import WeekdayRangeDrawer from "@/features/event/editor/dates/weekday-range/drawer";
 import WeekdayRangePopover from "@/features/event/editor/dates/weekday-range/popover";
 import EventTypeSelect from "@/features/event/editor/event-type-select";
+import EventEditorField from "@/features/event/editor/field";
+import ShortcutTrigger from "@/features/system-feedback/hotkeys/components/shortcut-trigger";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
-import { cn } from "@/lib/utils/classname";
 
 export default function DateRangeSelection({
   editing = false,
@@ -27,45 +24,39 @@ export default function DateRangeSelection({
   const { state, errors } = useEventContext();
   const { eventRange, originalEventRange } = state;
 
-  const rangeType = eventRange?.type ?? "specific";
-
   return (
-    <div className="contents">
-      <div className="flex w-fit flex-col gap-1">
-        <label
-          htmlFor="event-type-select"
-          className="flex items-center gap-2 font-bold"
+    <>
+      <EventEditorField icon={CalendarsIcon} name="Event Type">
+        <ShortcutTrigger
+          hotkey="t"
+          selector="#event-type-select"
+          tooltipSide="right"
+          disabled={editing}
         >
-          <CalendarsIcon className="h-4 w-4" strokeWidth={2} />
-          Event Type
-        </label>
-        <EventTypeSelect id="event-type-select" disabled={editing} />
-      </div>
-      <div className="flex w-fit flex-col gap-1">
-        <div
-          className={cn(
-            "flex items-center gap-2 font-bold",
-            errors.dateRange || errors.weekdayRange ? "text-error" : "",
-          )}
-        >
-          <CalendarRangeIcon className="h-4 w-4" strokeWidth={2} />
-          {rangeType === "weekday" ? "Possible Days" : "Possible Dates"}
-          {(errors.dateRange || errors.weekdayRange) && (
-            <TriangleAlertIcon className="text-error h-4 w-4" />
-          )}
-        </div>
+          <EventTypeSelect id="event-type-select" disabled={editing} />
+        </ShortcutTrigger>
+      </EventEditorField>
 
-        {eventRange?.type === "weekday" ? (
-          <WeekdayPicker weekdays={(eventRange as WeekdayRange).weekdays} />
-        ) : (
-          <DatePicker
-            eventRange={eventRange}
-            editing={editing}
-            originalEventRange={originalEventRange as SpecificDateRange}
-          />
-        )}
-      </div>
-    </div>
+      <EventEditorField
+        icon={CalendarRangeIcon}
+        name={
+          eventRange.type === "weekday" ? "Possible Days" : "Possible Dates"
+        }
+        error={!!errors.dateRange || !!errors.weekdayRange}
+      >
+        <ShortcutTrigger hotkey="d" tooltipSide="right">
+          {eventRange?.type === "weekday" ? (
+            <WeekdayPicker weekdays={(eventRange as WeekdayRange).weekdays} />
+          ) : (
+            <DatePicker
+              eventRange={eventRange}
+              editing={editing}
+              originalEventRange={originalEventRange as SpecificDateRange}
+            />
+          )}
+        </ShortcutTrigger>
+      </EventEditorField>
+    </>
   );
 }
 
