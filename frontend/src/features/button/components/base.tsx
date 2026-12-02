@@ -145,8 +145,11 @@ const BaseButton = forwardRef<Ref, BaseButtonProps>(
         className: cn("h-6 w-6 p-0.5", loadingHideClass),
       });
 
-    const { badgeDisplay = "button", type: hotkeyType = "normal" } =
-      hotkey ?? {};
+    const {
+      badgeDisplay = "button",
+      type: hotkeyType = "normal",
+      shortcutTooltipSide = undefined,
+    } = hotkey ?? {};
     const hotkeyBadge = hotkey &&
       hotkeyType === "normal" &&
       badgeDisplay === "button" && (
@@ -161,7 +164,11 @@ const BaseButton = forwardRef<Ref, BaseButtonProps>(
       );
     const shortcutTooltip =
       hotkey && hotkeyType === "shortcut" ? (
-        <ShortcutTooltip hotkey={hotkey.keys} disabled={tooltipOpen}>
+        <ShortcutTooltip
+          hotkey={hotkey.keys}
+          side={shortcutTooltipSide}
+          disabled={tooltipOpen}
+        >
           <div className="pointer-events-none absolute inset-0" />
         </ShortcutTooltip>
       ) : null;

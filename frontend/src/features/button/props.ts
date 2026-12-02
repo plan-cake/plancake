@@ -2,6 +2,8 @@ import { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
 import { Options } from "react-hotkeys-hook";
 
+import { TooltipSide } from "@/features/system-feedback/tooltip/base";
+
 export type ButtonStyle =
   | "primary"
   | "secondary"
@@ -22,6 +24,8 @@ type BaseHotkeyOptions = {
   /** Additional classNames to apply to the hotkey badge, for further customization. */
   baseClassName?: string;
   litClassName?: string;
+  /** The side on which to display the shortcut tooltip. */
+  shortcutTooltipSide?: TooltipSide;
   /** Additional options to pass to the useHotkeys hook. */
   options?: Options;
 };
