@@ -1,5 +1,5 @@
-import LinkButton from "@/features/button/components/link";
 import AccountButton from "@/features/header/components/buttons/account";
+import LoginButton from "@/features/header/components/buttons/login";
 import ClientHeader from "@/features/header/components/header-client";
 import { getSession } from "@/lib/utils/get-session";
 
@@ -11,12 +11,7 @@ export default async function Header() {
       {session.isLoggedIn ? (
         <AccountButton accountDetails={session.user} />
       ) : (
-        <LinkButton
-          className="relative z-10"
-          buttonStyle="frosted glass inset"
-          label="Log In"
-          href="/login"
-        />
+        <LoginButton />
       )}
     </ClientHeader>
   );
