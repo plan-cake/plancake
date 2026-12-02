@@ -123,6 +123,15 @@ export default function DateHeader({
             tooltip="Previous Page"
             disabled={currentPage === 0}
             className="p-1"
+            hotkey={{
+              keys: "arrowleft",
+              badgeDisplay: "tooltip",
+              options: {
+                enableOnContentEditable: false,
+                enableOnFormTags: false,
+                preventDefault: false,
+              },
+            }}
           />
 
           <div className="flex min-w-0 flex-col items-center md:min-w-48">
@@ -149,6 +158,15 @@ export default function DateHeader({
             tooltip="Next Page"
             disabled={currentPage === totalPages - 1}
             className="p-1"
+            hotkey={{
+              keys: "arrowright",
+              badgeDisplay: "tooltip",
+              options: {
+                enableOnContentEditable: false,
+                enableOnFormTags: false,
+                preventDefault: false,
+              },
+            }}
           />
         </div>
       )}

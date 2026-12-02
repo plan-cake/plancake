@@ -24,6 +24,10 @@ export default function NewEventButton() {
       label="New Event"
       shrinkOnMobile
       href="/new-event"
+      hotkey={{
+        keys: "shift+n",
+        type: "shortcut",
+      }}
     />
   );
 }
