@@ -2,20 +2,12 @@
 
 import { createContext, useContext } from "react";
 
-import { MotionValue } from "framer-motion";
-
 export const HeaderContext = createContext<{
-  isFullSize: boolean;
-  shrinkAmount: MotionValue;
-  expand: () => void;
   activeMenu: string | null;
   setActiveMenu: (menu: string | null) => void;
   useLoginCallback: boolean;
   setUseLoginCallback: (value: boolean) => void;
 }>({
-  isFullSize: true,
-  shrinkAmount: new MotionValue(0),
-  expand: () => {},
   activeMenu: null,
   setActiveMenu: () => {},
   useLoginCallback: false,

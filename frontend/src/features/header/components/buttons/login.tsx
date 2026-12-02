@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 
 import LinkButton from "@/features/button/components/link";
-import ShrinkingHeaderButton from "@/features/header/components/buttons/shrinking-header";
 import { useHeader } from "@/features/header/context";
 
 export default function LoginButton() {
@@ -16,13 +15,11 @@ export default function LoginButton() {
       : "/login";
 
   return (
-    <ShrinkingHeaderButton buttonStyle="frosted glass inset" label="Log In">
-      <LinkButton
-        className="relative z-10"
-        buttonStyle="frosted glass inset"
-        label="Log In"
-        href={href}
-      />
-    </ShrinkingHeaderButton>
+    <LinkButton
+      className="relative z-10"
+      buttonStyle="frosted glass inset"
+      label="Log In"
+      href={href}
+    />
   );
 }
