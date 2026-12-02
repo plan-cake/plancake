@@ -61,6 +61,10 @@ export default function ClientHeader({
               href="/dashboard"
               tooltip="Dashboard"
               aria-label="Dashboard"
+              hotkey={{
+                keys: "shift+d",
+                type: "shortcut",
+              }}
             />
             {accountButton}
             <div

@@ -88,13 +88,12 @@ export default function AdvancedOptionsContent({
           <GlobeIcon className="h-4 w-4" strokeWidth={2} />
           Timezone
         </label>
-        <div>
-          <TimeZoneSelector
-            id="timezone-select"
-            value={eventRange.timezone}
-            onChange={setTimezone}
-          />
-        </div>
+        <TimeZoneSelector
+          id="timezone-select"
+          value={eventRange.timezone}
+          onChange={setTimezone}
+          useShortcut={false}
+        />
       </div>
 
       <div className="flex flex-col gap-1">
