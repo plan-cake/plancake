@@ -183,7 +183,7 @@ const BaseButton = forwardRef<Ref, BaseButtonProps>(
         {hotkeyBadge}
         {isLoading && (
           <LoadingSpinner
-            className={cn("centered-absolute h-5 w-5", spinnerClasses)}
+            className={cn("centered-absolute h-6 w-6", spinnerClasses)}
           />
         )}
         {shortcutTooltip}
@@ -275,7 +275,7 @@ function getStyleClasses(
 ) {
   let paddingShrink = 0;
   let styleClasses;
-  let spinnerClasses = "border-white";
+  let spinnerClasses = "text-white";
   let hotkeyClasses = "text-white border-white";
   let litHotkeyClasses = "text-white/50 border-white/50";
   switch (style) {
@@ -313,7 +313,7 @@ function getStyleClasses(
           break;
       }
       paddingShrink = 0.5;
-      spinnerClasses = "border-foreground";
+      spinnerClasses = "text-foreground";
       hotkeyClasses = "text-foreground border-foreground";
       litHotkeyClasses = "text-foreground/50 border-foreground/50";
       break;
@@ -330,7 +330,7 @@ function getStyleClasses(
           break;
       }
       paddingShrink = 0.25;
-      spinnerClasses = "border-foreground";
+      spinnerClasses = "text-foreground";
       hotkeyClasses = "text-foreground border-foreground";
       litHotkeyClasses = "text-foreground/50 border-foreground/50";
       break;
@@ -348,7 +348,7 @@ function getStyleClasses(
             "frosted-glass-inset text-violet/40 dark:text-white/40";
           break;
       }
-      spinnerClasses = "border-foreground";
+      spinnerClasses = "text-foreground";
       hotkeyClasses = "text-foreground border-foreground";
       litHotkeyClasses = "text-foreground/50 border-foreground/50";
       break;
@@ -368,7 +368,7 @@ function getStyleClasses(
             "font-bold text-[#ffffff] dark:text-gray-400 bg-gray-200 dark:bg-gray-400/25";
           break;
       }
-      spinnerClasses = "border-accent-text";
+      spinnerClasses = "text-accent-text";
       hotkeyClasses = "text-accent-text border-accent-text";
       litHotkeyClasses = "text-accent-text/50 border-accent-text/50";
       break;
@@ -386,7 +386,7 @@ function getStyleClasses(
             "font-bold text-[#ffffff] dark:text-gray-400 bg-gray-200 dark:bg-gray-400/25";
           break;
       }
-      spinnerClasses = "border-accent-text";
+      spinnerClasses = "text-accent-text";
       hotkeyClasses = "text-accent-text border-accent-text";
       litHotkeyClasses = "text-accent-text/50 border-accent-text/50";
       break;
@@ -403,7 +403,7 @@ function getStyleClasses(
           styleClasses = "font-bold text-gray-300 dark:text-gray-400";
           break;
       }
-      spinnerClasses = "border-accent";
+      spinnerClasses = "text-accent";
       hotkeyClasses = "text-accent border-accent";
       litHotkeyClasses = "text-accent/50 border-accent/50";
       break;
