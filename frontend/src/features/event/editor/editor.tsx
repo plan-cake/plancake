@@ -240,7 +240,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
               tooltipSide="right"
             >
               <TextInputField
-                id={"event-name"}
+                id="event-name"
                 type="text"
                 style="inline"
                 label="Event Name"
