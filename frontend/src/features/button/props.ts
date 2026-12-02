@@ -130,7 +130,7 @@ export type BaseButtonProps = {
   /**
    * The keyboard shortcut to trigger the button. Action buttons will call their onClick
    * handler, while Link buttons will navigate to their href.
-   * 
+   *
    * Additional props can be provided in for styling and other options to be passed to the
    * useHotkeys hook.
    */
