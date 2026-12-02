@@ -1,5 +1,9 @@
 import { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
+import { Options } from "react-hotkeys-hook";
+
+import { TooltipSide } from "@/features/system-feedback/tooltip/base";
+
 export type ButtonStyle =
   | "primary"
   | "secondary"
@@ -11,6 +15,31 @@ export type ButtonStyle =
   | "danger";
 
 type ButtonType = "action" | "link" | "empty";
+
+type HotkeyBadgeDisplay = "button" | "tooltip" | "none";
+
+type BaseHotkeyOptions = {
+  /** The keyboard shortcut to trigger the button. */
+  keys: string;
+  /** Additional classNames to apply to the hotkey badge, for further customization. */
+  baseClassName?: string;
+  litClassName?: string;
+  /** The side on which to display the shortcut tooltip. */
+  shortcutTooltipSide?: TooltipSide;
+  /** Additional options to pass to the useHotkeys hook. */
+  options?: Options;
+};
+
+type HotkeyOptions =
+  | (BaseHotkeyOptions & {
+      type?: "normal";
+      /** Determines how the hotkey badge is displayed. */
+      badgeDisplay?: HotkeyBadgeDisplay;
+    })
+  | (BaseHotkeyOptions & {
+      type: "shortcut";
+      badgeDisplay?: never;
+    });
 
 export type BaseButtonProps = {
   /**
@@ -103,6 +132,14 @@ export type BaseButtonProps = {
    */
   loadOnSuccess?: boolean;
   /**
+   * The keyboard shortcut to trigger the button. Action buttons will call their onClick
+   * handler, while Link buttons will navigate to their href.
+   *
+   * Additional props can be provided in for styling and other options to be passed to the
+   * useHotkeys hook.
+   */
+  hotkey?: HotkeyOptions;
+  /**
    * If `true`, the button will expand to fill the width of its container.
    */
   fullWidth?: boolean;
@@ -129,6 +166,8 @@ type CommonButtonProps = {
   loading?: boolean;
   /** @inheritdoc BaseButtonProps */
   disabled?: boolean;
+  /** @inheritdoc BaseButtonProps */
+  hotkey?: HotkeyOptions;
   /** @inheritdoc BaseButtonProps */
   fullWidth?: boolean;
   /** @inheritdoc BaseButtonProps */
