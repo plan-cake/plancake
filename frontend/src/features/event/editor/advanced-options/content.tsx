@@ -44,6 +44,9 @@ export default function AdvancedOptionsContent({
     } catch (e) {
       const error = e as ApiErrorResponse;
       if (error.status === 400) {
+        // Ignore error if the code has changed since the request was sent
+        if (code !== customCode) return;
+
         handleError("customCode", MESSAGES.ERROR_EVENT_CODE_TAKEN);
       } else {
         handleError("api", MESSAGES.ERROR_GENERIC);
