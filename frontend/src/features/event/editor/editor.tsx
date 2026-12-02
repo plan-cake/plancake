@@ -2,7 +2,6 @@
 
 import { memo, useMemo, useState } from "react";
 
-import { ClockIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import Captcha from "@/components/captcha";
@@ -15,18 +14,16 @@ import { EventInformation } from "@/core/event/types";
 import ActionButton from "@/features/button/components/action";
 import LinkButton from "@/features/button/components/link";
 import GridPageDaysSelector from "@/features/event/components/selectors/grid-page-days";
-import TimeSelector from "@/features/event/components/selectors/time";
 import AdvancedOptions from "@/features/event/editor/advanced-options/advanced-options";
 import { MAX_TITLE_LENGTH } from "@/features/event/editor/constants";
 import DateRangeSelection from "@/features/event/editor/dates/date-selector";
-import EventEditorField from "@/features/event/editor/field";
+import TimeRangeSelection from "@/features/event/editor/times/time-selector";
 import { EventEditorType } from "@/features/event/editor/types";
 import { validateEventData } from "@/features/event/editor/validate-data";
 import CalendarGrid from "@/features/event/grid/calendar/grid";
 import DateTimeGrid from "@/features/event/grid/date-time/grid";
 import useGridPageDays from "@/features/event/grid/date-time/lib/use-page-days";
 import HeaderSpacer from "@/features/header/components/header-spacer";
-import FormSelectorField from "@/features/selector/components/selector-field";
 import { RateLimitBanner } from "@/features/system-feedback";
 import ShortcutTrigger from "@/features/system-feedback/hotkeys/components/shortcut-trigger";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
@@ -62,8 +59,6 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
     clearAllErrors,
     handleGenericError,
     batchHandleErrors,
-    setStartTime,
-    setEndTime,
   } = useEventContext();
   const { title, customCode, eventRange, timeslots } = state;
   const { gridPageDays, gridPageDaysOptions, setGridPageDays } =
@@ -274,47 +269,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
           <DateRangeSelection editing={type === "edit"} />
 
           <div className="flex flex-col gap-2">
-            {eventRange.type !== "calendar" && (
-              <EventEditorField
-                icon={ClockIcon}
-                name="Possible Times"
-                error={!!errors.timeRange}
-              >
-                <div className="flex flex-col gap-2">
-                  <FormSelectorField label="FROM" htmlFor="from-time-dropdown">
-                    <ShortcutTrigger
-                      hotkey="s"
-                      selector="#from-time-dropdown"
-                      tooltipSide="right"
-                    >
-                      <TimeSelector
-                        id="from-time-dropdown"
-                        value={eventRange.timeRange.from}
-                        onChange={setStartTime}
-                        placeholder="Start Time"
-                        dialogTitle="Select Start Time"
-                      />
-                    </ShortcutTrigger>
-                  </FormSelectorField>
-
-                  <FormSelectorField label="UNTIL" htmlFor="to-time-dropdown">
-                    <ShortcutTrigger
-                      hotkey="e"
-                      selector="#to-time-dropdown"
-                      tooltipSide="right"
-                    >
-                      <TimeSelector
-                        id="to-time-dropdown"
-                        value={eventRange.timeRange.to}
-                        onChange={setEndTime}
-                        placeholder="End Time"
-                        dialogTitle="Select End Time"
-                      />
-                    </ShortcutTrigger>
-                  </FormSelectorField>
-                </div>
-              </EventEditorField>
-            )}
+            {eventRange.type !== "calendar" && <TimeRangeSelection />}
 
             <div className="pt-2 md:mt-auto">
               <AdvancedOptions isEditing={type === "edit"} errors={errors} />
