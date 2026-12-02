@@ -71,7 +71,9 @@ export default function InfoPoint({
           className="cursor-help"
         >
           {children ?? (
-            <CircleQuestionMarkIcon className={cn("opacity-75", className)} />
+            <CircleQuestionMarkIcon
+              className={cn("text-foreground opacity-75", className)}
+            />
           )}
         </Trigger>
       </Tooltip>
