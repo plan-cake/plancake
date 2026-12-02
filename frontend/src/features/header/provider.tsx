@@ -12,6 +12,7 @@ export default function HeaderProvider({
   children: React.ReactNode;
 }) {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [useLoginCallback, setUseLoginCallback] = useState(false);
 
   const pathname = usePathname();
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -33,6 +34,8 @@ export default function HeaderProvider({
       value={{
         activeMenu,
         setActiveMenu,
+        useLoginCallback,
+        setUseLoginCallback,
       }}
     >
       {children}

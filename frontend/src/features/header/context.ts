@@ -5,9 +5,13 @@ import { createContext, useContext } from "react";
 export const HeaderContext = createContext<{
   activeMenu: string | null;
   setActiveMenu: (menu: string | null) => void;
+  useLoginCallback: boolean;
+  setUseLoginCallback: (value: boolean) => void;
 }>({
   activeMenu: null,
   setActiveMenu: () => {},
+  useLoginCallback: false,
+  setUseLoginCallback: () => {},
 });
 
 export function useHeader() {
