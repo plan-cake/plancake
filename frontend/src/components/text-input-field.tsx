@@ -223,10 +223,7 @@ export default function TextInputField(props: TextInputFieldProps) {
             >
               {activeError ? (
                 <span className="flex items-center gap-1">
-                  <TriangleAlertIcon
-                    className={`${className}`}
-                    aria-hidden="true"
-                  />
+                  <TriangleAlertIcon className={className} aria-hidden="true" />
                   {activeError}
                 </span>
               ) : (
