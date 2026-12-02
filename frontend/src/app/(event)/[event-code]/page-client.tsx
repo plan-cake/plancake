@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -276,7 +276,10 @@ function EventResults({ eventData }: { eventData: EventInformation }) {
         {/* Mobile Spacer & Drawer */}
         {isMobile && (
           <>
-            <div className="w-full" style={{ height: getSpacerHeight() }} />
+            <div
+              className="w-full md:hidden"
+              style={{ height: getSpacerHeight() }}
+            />
             <div className="md:hidden">
               <AttendeesDrawer
                 onSnapChange={setDrawerSnap}
