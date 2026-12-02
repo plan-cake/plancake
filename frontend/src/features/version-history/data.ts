@@ -349,6 +349,20 @@ export const VERSION_DATA: VersionHistoryData = [
           "Discarding an entry during a guest import now triggers live updates",
         ],
       },
+      {
+        version: "v1.0.3",
+        releaseDate: { year: 2026, month: 12, day: 1 },
+        added: [
+          "Hotkeys and Shortcut Mode were added",
+          "Some confirmation dialogs can now be skipped by holding the Shift key",
+        ],
+        changed: [
+          "The header now scrolls instead of shrinking on mobile when scrolling",
+          "The Advanced Options menu was redesigned",
+          "The custom event code field now properly displays errors",
+        ],
+        fixed: [],
+      },
     ],
   },
 ] as const;
