@@ -123,7 +123,11 @@ export default function TextInputField(props: TextInputFieldProps) {
   return (
     <div
       className={cn(
-        fieldStyle === "inline" && "inline-block",
+        // Anchor the field on the actual text field based on where the error is
+        fieldStyle === "inline" &&
+          (inlineErrorPosition === "top"
+            ? "inline-block"
+            : "inline-flex flex-col"),
         "w-full",
         className,
       )}
