@@ -16,7 +16,14 @@ async function isMaintenanceMode(): Promise<boolean> {
   if (!process.env.GLOBAL_CONFIG) return false;
 
   try {
-    return (await get<boolean>("maintenance_mode")) === true;
+    // Just in case Vercel is slow to fetch the config variable, add a timeout and assume
+    // that we're not under maintenance.
+    const timeout = new Promise<false>((resolve) =>
+      setTimeout(() => resolve(false), 500),
+    );
+    return (
+      (await Promise.race([get<boolean>("maintenance_mode"), timeout])) === true
+    );
   } catch {
     return false;
   }
@@ -30,7 +37,10 @@ export async function middleware(request: NextRequest) {
   if (!isMaintenanceFile && (await isMaintenanceMode())) {
     // Rewrite instead of redirect so the URL is unchanged and users can refresh and get
     // to their page when maintenance ends
-    return NextResponse.rewrite(new URL("/maintenance.html", request.url));
+    return NextResponse.rewrite(new URL("/maintenance.html", request.url), {
+      // Return a 503 status so web crawlers know to come back later for indexing
+      status: 503,
+    });
   }
 
   // Clone the request headers and inject the exact pathname into a custom header.

@@ -89,6 +89,8 @@ export default async function submitEvent(
       return false;
     } else if (error.rateLimited) {
       handleError("rate_limit", error.formattedMessage);
+    } else if (error.data.error.custom_code) {
+      handleError("customCode", error.data.error.custom_code[0]);
     } else {
       handleError("toast", error.formattedMessage);
     }
