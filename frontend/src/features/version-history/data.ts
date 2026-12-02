@@ -331,6 +331,24 @@ export const VERSION_DATA: VersionHistoryData = [
           "Quickly tapping multiple days on the mobile date picker no longer retoggles days",
         ],
       },
+      {
+        version: "v1.0.2",
+        releaseDate: { year: 2026, month: 11, day: 29 },
+        added: [
+          "A unique page is now shown during downtime",
+          "Logging in from an event now returns to that page",
+        ],
+        changed: [
+          "Keyboard accessibility was improved for kebab menus",
+          "The guest import page now asks for confirmation",
+          "The button loading spinner was slightly adjusted",
+        ],
+        fixed: [
+          'The "Days per page" selector no longer appears for date-only events in the event editor',
+          "The loading skeleton for the guest import page now matches",
+          "Discarding an entry during a guest import now triggers live updates",
+        ],
+      },
     ],
   },
 ] as const;
