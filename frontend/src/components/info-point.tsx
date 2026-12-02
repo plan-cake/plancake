@@ -67,6 +67,7 @@ export default function InfoPoint({
         <Trigger
           onClick={() => setDrawerOpen(pointerType === "coarse")}
           aria-label={description}
+          className="cursor-help"
         >
           {children ?? <CircleQuestionMarkIcon className={className} />}
         </Trigger>
