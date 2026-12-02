@@ -64,6 +64,7 @@ export function ShortcutsProvider({ children }: { children: React.ReactNode }) {
     },
     {
       enableOnContentEditable: true,
+      enableOnFormTags: true,
       preventDefault: true,
       scopes: [SHORTCUT_MODE_SCOPE],
     },
