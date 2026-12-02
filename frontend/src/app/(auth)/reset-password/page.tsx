@@ -124,7 +124,7 @@ export default function Page() {
               setShowPasswordCriteria(false);
             }
           }}
-          style="outlined"
+          fieldStyle="outlined"
           error={errors.password || errors.api}
           showPasswordCriteria={showPasswordCriteria}
           passwordCriteria={passwordCriteria}
@@ -138,7 +138,7 @@ export default function Page() {
           label="Retype Password*"
           value={confirmPassword}
           onChange={handleConfirmPasswordChange}
-          style="outlined"
+          fieldStyle="outlined"
           error={errors.confirmPassword || errors.api}
         />,
       ]}

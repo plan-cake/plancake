@@ -242,7 +242,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
               <TextInputField
                 id="event-name"
                 type="text"
-                style="inline"
+                fieldStyle="inline"
                 label="Event Name"
                 value={title}
                 onChange={setTitle}

@@ -103,7 +103,7 @@ export default function AdvancedOptionsContent({
         <TextInputField
           id="custom-code-input"
           type="text"
-          style="inline"
+          fieldStyle="inline"
           label="Custom Event Code"
           value={customCode}
           onChange={handleCustomCodeChange}

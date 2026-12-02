@@ -100,7 +100,7 @@ export default function Page() {
                 type="text"
                 onChange={handleDefaultNameChange}
                 error={defaultNameError}
-                style="outlined"
+                fieldStyle="outlined"
                 maxLength={{
                   length: MAX_DEFAULT_NAME_LENGTH,
                   error: MESSAGES.ERROR_DEFAULT_NAME_LENGTH,

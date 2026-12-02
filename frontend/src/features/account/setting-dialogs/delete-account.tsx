@@ -109,7 +109,7 @@ export default function DeleteAccountDialog() {
           setCurrentPassword(value);
           handleError("currentPassword", "");
         }}
-        style="outlined"
+        fieldStyle="outlined"
         error={errors.currentPassword || errors.api}
       />
     </FormDialog>

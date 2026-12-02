@@ -29,12 +29,12 @@ type BaseProps = {
 };
 
 type OutlinedProps = BaseProps & {
-  style: "outlined";
+  fieldStyle: "outlined";
   inlineErrorPosition?: never;
 };
 
 type InlineProps = BaseProps & {
-  style: "inline";
+  fieldStyle: "inline";
   inlineErrorPosition?: "top" | "bottom";
 };
 
@@ -44,7 +44,7 @@ export default function TextInputField(props: TextInputFieldProps) {
   const {
     id,
     type,
-    style,
+    fieldStyle,
     label,
     value,
     onChange,
@@ -74,7 +74,7 @@ export default function TextInputField(props: TextInputFieldProps) {
   const labelRef = useRef<HTMLLabelElement>(null);
   const [labelWidth, setLabelWidth] = useState(0);
   useEffect(() => {
-    if (style === "inline") return;
+    if (fieldStyle === "inline") return;
 
     const measureLabel = () => {
       if (labelRef.current) {
@@ -92,7 +92,7 @@ export default function TextInputField(props: TextInputFieldProps) {
     return () => {
       window.removeEventListener("resize", measureLabel);
     };
-  }, [label, activeError, style]);
+  }, [label, activeError, fieldStyle]);
   const labelStartPos = "1rem"; // Equal to left-4
 
   // border element classes
@@ -103,7 +103,7 @@ export default function TextInputField(props: TextInputFieldProps) {
   );
 
   const inlineError = (className?: string) =>
-    style === "inline" && activeError ? (
+    fieldStyle === "inline" && activeError ? (
       <p
         id={errorId}
         className={cn(
@@ -122,9 +122,13 @@ export default function TextInputField(props: TextInputFieldProps) {
 
   return (
     <div
-      className={cn(style === "inline" && "inline-block", "w-full", className)}
+      className={cn(
+        fieldStyle === "inline" && "inline-block",
+        "w-full",
+        className,
+      )}
     >
-      {style === "inline" && (
+      {fieldStyle === "inline" && (
         <label htmlFor={id} className="sr-only">
           {label}
         </label>
@@ -142,13 +146,13 @@ export default function TextInputField(props: TextInputFieldProps) {
           onFocus={onFocus}
           onBlur={onBlur}
           // a space triggers the placeholder-shown state for the floating label
-          placeholder={style === "inline" ? placeholder || label : " "}
+          placeholder={fieldStyle === "inline" ? placeholder || label : " "}
           aria-invalid={!!activeError}
           aria-describedby={activeError ? errorId : undefined}
           className={cn(
             "peer w-full bg-transparent",
             "focus:outline-none",
-            style === "inline"
+            fieldStyle === "inline"
               ? "border-b-1 border-foreground/60 px-1"
               : // Transparent border for proper spacing, actual border handled separately
                 "rounded-full border border-transparent px-4 py-2",
@@ -156,7 +160,7 @@ export default function TextInputField(props: TextInputFieldProps) {
           )}
         />
 
-        {style === "outlined" && (
+        {fieldStyle === "outlined" && (
           <>
             {/* --- border for outlined style --- */}
             {/**

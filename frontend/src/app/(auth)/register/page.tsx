@@ -151,7 +151,7 @@ export default function Page() {
           label="Email*"
           value={email}
           onChange={handleEmailChange}
-          style="outlined"
+          fieldStyle="outlined"
           error={errors.email || errors.api}
         />,
 
@@ -171,7 +171,7 @@ export default function Page() {
               setShowPasswordCriteria(false);
             }
           }}
-          style="outlined"
+          fieldStyle="outlined"
           error={errors.password || errors.api}
           showPasswordCriteria={showPasswordCriteria}
           passwordCriteria={passwordCriteria}
@@ -185,7 +185,7 @@ export default function Page() {
           label="Retype Password*"
           value={confirmPassword}
           onChange={handleConfirmPasswordChange}
-          style="outlined"
+          fieldStyle="outlined"
           error={errors.confirmPassword || errors.api}
         />,
       ]}

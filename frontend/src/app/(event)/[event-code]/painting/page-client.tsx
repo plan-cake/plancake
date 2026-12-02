@@ -502,7 +502,7 @@ function DisplayNameInput({
     <TextInputField
       id="displayName"
       type="text"
-      style="inline"
+      fieldStyle="inline"
       label="Display name"
       value={displayName}
       onChange={handleNameChange}
