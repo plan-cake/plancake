@@ -24,8 +24,6 @@ export default function DateRangeSelection({
   const { state, errors } = useEventContext();
   const { eventRange, originalEventRange } = state;
 
-  const rangeType = eventRange?.type ?? "specific";
-
   return (
     <div className="contents">
       <EventEditorField icon={CalendarsIcon} name="Event Type">
@@ -41,7 +39,9 @@ export default function DateRangeSelection({
 
       <EventEditorField
         icon={CalendarRangeIcon}
-        name={rangeType === "weekday" ? "Possible Days" : "Possible Dates"}
+        name={
+          eventRange.type === "weekday" ? "Possible Days" : "Possible Dates"
+        }
         error={!!errors.dateRange || !!errors.weekdayRange}
       >
         <ShortcutTrigger hotkey="d" tooltipSide="right">
