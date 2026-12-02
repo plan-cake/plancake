@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["129.161.139.75"],
   async rewrites() {
     if (process.env.NEXT_PUBLIC_DEBUG === "true") {
       return [

@@ -90,7 +90,7 @@ export default function DateHeader({
         "z-10 col-span-2 grid h-[50px] w-full items-center justify-center pr-2",
         preview ? "bg-background md:bg-panel" : "bg-background",
         scrollbarPresent && "pr-5",
-        !isStatic && "sticky top-[var(--header-height)] md:top-0",
+        !isStatic && "sticky top-0",
       )}
       style={{
         gridTemplateColumns: `${TIME_LABEL_WIDTH}px 1fr ${currentPage < totalPages - 1 ? SIDE_WIDTH : 0}px`,
@@ -105,6 +105,15 @@ export default function DateHeader({
             className="ml-3 p-1.5"
             aria-label="Previous Page"
             tooltip="Previous Page"
+            hotkey={{
+              keys: "arrowleft",
+              badgeDisplay: "tooltip",
+              options: {
+                enableOnContentEditable: false,
+                enableOnFormTags: false,
+                preventDefault: false,
+              },
+            }}
           />
         )}
       </div>
@@ -184,6 +193,15 @@ export default function DateHeader({
             className="p-1.5"
             aria-label="Next Page"
             tooltip="Next Page"
+            hotkey={{
+              keys: "arrowright",
+              badgeDisplay: "tooltip",
+              options: {
+                enableOnContentEditable: false,
+                enableOnFormTags: false,
+                preventDefault: false,
+              },
+            }}
           />
         )}
       </div>
