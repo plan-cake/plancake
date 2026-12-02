@@ -2,7 +2,7 @@
 
 import { memo, useMemo, useState } from "react";
 
-import { ClockIcon, TriangleAlertIcon } from "lucide-react";
+import { ClockIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import Captcha from "@/components/captcha";
@@ -19,6 +19,7 @@ import TimeSelector from "@/features/event/components/selectors/time";
 import AdvancedOptions from "@/features/event/editor/advanced-options/advanced-options";
 import { MAX_TITLE_LENGTH } from "@/features/event/editor/constants";
 import DateRangeSelection from "@/features/event/editor/dates/date-selector";
+import EventEditorField from "@/features/event/editor/field";
 import { EventEditorType } from "@/features/event/editor/types";
 import { validateEventData } from "@/features/event/editor/validate-data";
 import CalendarGrid from "@/features/event/grid/calendar/grid";
@@ -274,19 +275,11 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
 
           <div className="flex flex-col gap-2">
             {eventRange.type !== "calendar" && (
-              <div className="flex flex-col gap-1">
-                <div
-                  className={cn(
-                    "flex items-center gap-2 font-bold",
-                    errors.timeRange && "text-error",
-                  )}
-                >
-                  <ClockIcon className="h-4 w-4" strokeWidth={2} />
-                  Possible Times
-                  {errors.timeRange && (
-                    <TriangleAlertIcon className="h-4 w-4" strokeWidth={2} />
-                  )}
-                </div>
+              <EventEditorField
+                icon={ClockIcon}
+                name="Possible Times"
+                error={!!errors.timeRange}
+              >
                 <div className="flex flex-col gap-2">
                   <FormSelectorField label="FROM" htmlFor="from-time-dropdown">
                     <ShortcutTrigger
@@ -320,7 +313,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
                     </ShortcutTrigger>
                   </FormSelectorField>
                 </div>
-              </div>
+              </EventEditorField>
             )}
 
             <div className="pt-2 md:mt-auto">

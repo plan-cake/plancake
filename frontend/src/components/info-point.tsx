@@ -9,7 +9,7 @@ import Tooltip, { TooltipSide } from "@/features/system-feedback/tooltip/base";
 import usePointerType from "@/lib/hooks/use-pointer-type";
 import { cn } from "@/lib/utils/classname";
 
-type InfoPointProps = {
+export type InfoPointProps = {
   /**
    * The side the tooltip should appear on when hovering.
    *
