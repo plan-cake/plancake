@@ -72,7 +72,7 @@ export default function InfoPoint({
         >
           {children ?? (
             <CircleQuestionMarkIcon
-              className={cn("text-foreground opacity-75", className)}
+              className={cn("text-foreground/75", className)}
             />
           )}
         </Trigger>
