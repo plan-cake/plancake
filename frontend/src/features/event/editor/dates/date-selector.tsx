@@ -25,7 +25,7 @@ export default function DateRangeSelection({
   const { eventRange, originalEventRange } = state;
 
   return (
-    <div className="contents">
+    <>
       <EventEditorField icon={CalendarsIcon} name="Event Type">
         <ShortcutTrigger
           hotkey="t"
@@ -56,7 +56,7 @@ export default function DateRangeSelection({
           )}
         </ShortcutTrigger>
       </EventEditorField>
-    </div>
+    </>
   );
 }
 
