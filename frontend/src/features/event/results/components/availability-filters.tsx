@@ -97,6 +97,7 @@ export default function AvailabilityFilters() {
           hotkey="m"
           tooltipSide="left"
           selector="#min-availability-thumb"
+          disabled={showOnlyBestTimes}
         >
           <div>
             <label
