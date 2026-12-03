@@ -27,10 +27,7 @@ export default function AdvancedOptionsContent({
   } = useEventContext();
 
   const checkCodeValidity = (code: string): boolean => {
-    if (code.length > MAX_EVENT_CODE_LENGTH) {
-      // handleError is called by TextInputField, this checks to avoid making an API call
-      return false;
-    } else if (!VALID_EVENT_CODE_REGEX.test(code)) {
+    if (!VALID_EVENT_CODE_REGEX.test(code)) {
       handleError("customCode", MESSAGES.ERROR_EVENT_CODE_FORMAT);
       return false;
     }
@@ -51,9 +48,9 @@ export default function AdvancedOptionsContent({
     }
   }, 500);
 
-  const handleCustomCodeChange = (value: string) => {
-    setCustomCode(value);
-    if (value && checkCodeValidity(value)) {
+  const handleCustomCodeChange = (value: string, lengthError?: boolean) => {
+    setCustomCode(value, lengthError);
+    if (value && !lengthError && checkCodeValidity(value)) {
       checkCodeAvailability(value);
     }
   };
@@ -110,10 +107,7 @@ export default function AdvancedOptionsContent({
           placeholder="optional"
           error={errors.customCode}
           hideErrorIcon
-          maxLength={{
-            length: MAX_EVENT_CODE_LENGTH,
-            error: MESSAGES.ERROR_EVENT_CODE_LENGTH,
-          }}
+          maxLength={MAX_EVENT_CODE_LENGTH}
           disabled={isEditing}
         />
       </EventEditorField>

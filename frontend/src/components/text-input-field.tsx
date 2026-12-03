@@ -14,7 +14,7 @@ type BaseProps = {
   type: FieldType;
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, lengthError?: boolean) => void;
   onFocus?: () => void;
   onBlur?: () => void;
   disabled?: boolean;
@@ -24,10 +24,7 @@ type BaseProps = {
   showPasswordCriteria?: boolean;
   passwordCriteria?: { [key: string]: boolean };
   placeholder?: string;
-  maxLength?: {
-    length: number;
-    error: string;
-  };
+  maxLength?: number;
 };
 
 type OutlinedProps = BaseProps & {
@@ -68,9 +65,10 @@ export default function TextInputField(props: TextInputFieldProps) {
   const isPassword = type === "password";
   const inputType = isPassword ? (showPassword ? "text" : "password") : type;
 
-  // Character limit checking
-  const isOverLimit = maxLength ? value.length > maxLength.length : false;
-  const activeError = isOverLimit ? maxLength?.error : error;
+  const handleChange = (next: string) => {
+    const tooLong = maxLength && next.length > maxLength;
+    onChange(next, tooLong ? true : undefined);
+  };
 
   const errorId = `${id}-error`;
 
@@ -96,18 +94,18 @@ export default function TextInputField(props: TextInputFieldProps) {
     return () => {
       window.removeEventListener("resize", measureLabel);
     };
-  }, [label, activeError, fieldStyle]);
+  }, [label, error, fieldStyle]);
   const labelStartPos = "1rem"; // Equal to left-4
 
   // border element classes
   const borderClasses = cn(
     "pointer-events-none absolute inset-0 rounded-full",
     "border peer-focus:border-2",
-    activeError ? "border-error" : "border-foreground",
+    error ? "border-error" : "border-foreground",
   );
 
   const inlineError = (className?: string) =>
-    fieldStyle === "inline" && activeError ? (
+    fieldStyle === "inline" && error ? (
       <p
         id={errorId}
         className={cn(
@@ -123,7 +121,7 @@ export default function TextInputField(props: TextInputFieldProps) {
             strokeWidth={2}
           />
         )}
-        {activeError}
+        {error}
       </p>
     ) : null;
 
@@ -154,14 +152,14 @@ export default function TextInputField(props: TextInputFieldProps) {
           type={inputType}
           id={id}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
           onFocus={onFocus}
           onBlur={onBlur}
           disabled={disabled}
           // a space triggers the placeholder-shown state for the floating label
           placeholder={fieldStyle === "inline" ? placeholder || label : " "}
-          aria-invalid={!!activeError}
-          aria-describedby={activeError ? errorId : undefined}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
           className={cn(
             "peer w-full bg-transparent",
             "focus:outline-none",
@@ -214,7 +212,7 @@ export default function TextInputField(props: TextInputFieldProps) {
             <label
               htmlFor={id}
               ref={labelRef}
-              id={activeError ? errorId : undefined}
+              id={error ? errorId : undefined}
               className={cn(
                 "pointer-events-none absolute left-4 origin-[0_0] cursor-text select-none px-1",
                 "transition-[top,scale] duration-200 ease-in-out",
@@ -230,15 +228,15 @@ export default function TextInputField(props: TextInputFieldProps) {
                 "peer-[:not(:placeholder-shown)]:top-[-0.55rem] peer-[:not(:placeholder-shown)]:scale-75",
 
                 // colors
-                activeError
+                error
                   ? "text-error" // error
                   : "text-foreground/50", // default
               )}
             >
-              {activeError ? (
+              {error ? (
                 <span className="flex items-center gap-1">
                   <TriangleAlertIcon className={className} aria-hidden="true" />
-                  {activeError}
+                  {error}
                 </span>
               ) : (
                 label

@@ -68,20 +68,26 @@ export function useEventInfo(initialData?: EventInformation) {
 
   // DISPATCHERS (checks input, sets errors if needed)
   const setTitle = useCallback(
-    (title: string): void => {
-      if (errors.title) handleError("title", "");
-      else if (title === "") {
-        handleError("title", MESSAGES.ERROR_EVENT_NAME_MISSING);
-      }
-
+    (title: string, lengthError?: boolean): void => {
+      handleError(
+        "title",
+        title === ""
+          ? MESSAGES.ERROR_EVENT_NAME_MISSING
+          : lengthError
+            ? MESSAGES.ERROR_EVENT_NAME_LENGTH
+            : "",
+      );
       dispatch({ type: "SET_TITLE", payload: title });
     },
-    [errors.title, handleError],
+    [handleError],
   );
 
   const setCustomCode = useCallback(
-    (code: string) => {
-      handleError("customCode", "");
+    (code: string, lengthError?: boolean) => {
+      handleError(
+        "customCode",
+        lengthError ? MESSAGES.ERROR_EVENT_CODE_LENGTH : "",
+      );
       dispatch({ type: "SET_CUSTOM_CODE", payload: code });
     },
     [handleError],

@@ -257,10 +257,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
                   error={errors.title || errors.api}
                   hideErrorIcon
                   className="text-2xl font-bold"
-                  maxLength={{
-                    length: MAX_TITLE_LENGTH,
-                    error: MESSAGES.ERROR_EVENT_NAME_LENGTH,
-                  }}
+                  maxLength={MAX_TITLE_LENGTH}
                 />
               </ShortcutTrigger>
             </EventEditorField>
