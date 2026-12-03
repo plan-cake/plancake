@@ -109,6 +109,7 @@ export default function AdvancedOptionsContent({
           onChange={handleCustomCodeChange}
           placeholder="optional"
           error={errors.customCode}
+          hideErrorIcon
           maxLength={{
             length: MAX_EVENT_CODE_LENGTH,
             error: MESSAGES.ERROR_EVENT_CODE_LENGTH,

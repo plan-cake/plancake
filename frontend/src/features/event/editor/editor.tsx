@@ -255,6 +255,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
                   value={title}
                   onChange={setTitle}
                   error={errors.title || errors.api}
+                  hideErrorIcon
                   className="text-2xl font-bold"
                   maxLength={{
                     length: MAX_TITLE_LENGTH,

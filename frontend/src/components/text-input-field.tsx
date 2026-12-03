@@ -18,6 +18,7 @@ type BaseProps = {
   onFocus?: () => void;
   onBlur?: () => void;
   error?: string;
+  hideErrorIcon?: boolean;
   className?: string;
   showPasswordCriteria?: boolean;
   passwordCriteria?: { [key: string]: boolean };
@@ -51,6 +52,7 @@ export default function TextInputField(props: TextInputFieldProps) {
     onFocus,
     onBlur,
     error,
+    hideErrorIcon = false,
     inlineErrorPosition = "bottom",
     className,
     showPasswordCriteria = false,
@@ -112,10 +114,12 @@ export default function TextInputField(props: TextInputFieldProps) {
         )}
         aria-live="polite"
       >
-        <TriangleAlertIcon
-          className="inline h-4 w-4 shrink-0"
-          strokeWidth={2}
-        />
+        {!hideErrorIcon && (
+          <TriangleAlertIcon
+            className="inline h-4 w-4 shrink-0"
+            strokeWidth={2}
+          />
+        )}
         {activeError ? activeError : "Error Placeholder"}
       </p>
     ) : null;
