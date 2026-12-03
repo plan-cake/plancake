@@ -114,7 +114,7 @@ export default function AdvancedOptionsContent({
             length: MAX_EVENT_CODE_LENGTH,
             error: MESSAGES.ERROR_EVENT_CODE_LENGTH,
           }}
-          // disabled={isEditing}
+          disabled={isEditing}
         />
       </EventEditorField>
     </div>

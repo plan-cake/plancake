@@ -17,6 +17,7 @@ type BaseProps = {
   onChange: (value: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
+  disabled?: boolean;
   error?: string;
   hideErrorIcon?: boolean;
   className?: string;
@@ -51,6 +52,7 @@ export default function TextInputField(props: TextInputFieldProps) {
     onChange,
     onFocus,
     onBlur,
+    disabled = false,
     error,
     hideErrorIcon = false,
     inlineErrorPosition = "bottom",
@@ -134,6 +136,7 @@ export default function TextInputField(props: TextInputFieldProps) {
             ? "inline-block"
             : "inline-flex flex-col"),
         "w-full",
+        disabled && "opacity-50",
         className,
       )}
     >
@@ -154,6 +157,7 @@ export default function TextInputField(props: TextInputFieldProps) {
           onChange={(e) => onChange(e.target.value)}
           onFocus={onFocus}
           onBlur={onBlur}
+          disabled={disabled}
           // a space triggers the placeholder-shown state for the floating label
           placeholder={fieldStyle === "inline" ? placeholder || label : " "}
           aria-invalid={!!activeError}
@@ -166,6 +170,7 @@ export default function TextInputField(props: TextInputFieldProps) {
               : // Transparent border for proper spacing, actual border handled separately
                 "rounded-full border border-transparent px-4 py-2",
             isPassword && "pr-10",
+            disabled && "cursor-not-allowed",
           )}
         />
 
