@@ -110,6 +110,7 @@ export default function TextInputField(props: TextInputFieldProps) {
         id={errorId}
         className={cn(
           "text-error flex items-center gap-1 text-sm font-normal",
+          hideErrorIcon && "px-1",
           className,
         )}
         aria-live="polite"
