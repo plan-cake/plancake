@@ -120,7 +120,7 @@ export default function TextInputField(props: TextInputFieldProps) {
             strokeWidth={2}
           />
         )}
-        {activeError ? activeError : "Error Placeholder"}
+        {activeError}
       </p>
     ) : null;
 
