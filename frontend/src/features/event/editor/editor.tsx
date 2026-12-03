@@ -2,6 +2,7 @@
 
 import { memo, useMemo, useState } from "react";
 
+import { FeatherIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import Captcha from "@/components/captcha";
@@ -17,6 +18,7 @@ import GridPageDaysSelector from "@/features/event/components/selectors/grid-pag
 import AdvancedOptions from "@/features/event/editor/advanced-options/advanced-options";
 import { MAX_TITLE_LENGTH } from "@/features/event/editor/constants";
 import DateRangeSelection from "@/features/event/editor/dates/date-selector";
+import EventEditorField from "@/features/event/editor/field";
 import TimeRangeSelection from "@/features/event/editor/times/time-selector";
 import { EventEditorType } from "@/features/event/editor/types";
 import { validateEventData } from "@/features/event/editor/validate-data";
@@ -234,26 +236,33 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
       >
         <div className="col-span-full flex items-start justify-between">
           <div className="w-full md:w-1/2">
-            <ShortcutTrigger
-              hotkey="n"
-              selector="#event-name"
-              tooltipSide="right"
+            <EventEditorField
+              icon={FeatherIcon}
+              name="Event Name"
+              error={!!errors.title}
             >
-              <TextInputField
-                id="event-name"
-                type="text"
-                fieldStyle="inline"
-                label="Event Name"
-                value={title}
-                onChange={setTitle}
-                error={errors.title || errors.api}
-                className="text-2xl font-bold"
-                maxLength={{
-                  length: MAX_TITLE_LENGTH,
-                  error: MESSAGES.ERROR_EVENT_NAME_LENGTH,
-                }}
-              />
-            </ShortcutTrigger>
+              <ShortcutTrigger
+                hotkey="n"
+                selector="#event-name"
+                tooltipSide="right"
+              >
+                <TextInputField
+                  id="event-name"
+                  type="text"
+                  fieldStyle="inline"
+                  label="Event Name"
+                  placeholder="What's cooking?"
+                  value={title}
+                  onChange={setTitle}
+                  error={errors.title || errors.api}
+                  className="text-2xl font-bold"
+                  maxLength={{
+                    length: MAX_TITLE_LENGTH,
+                    error: MESSAGES.ERROR_EVENT_NAME_LENGTH,
+                  }}
+                />
+              </ShortcutTrigger>
+            </EventEditorField>
           </div>
           <div className="hidden gap-2 md:flex">
             {type === "edit" && cancelButton(true)}
