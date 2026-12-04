@@ -16,6 +16,8 @@ export default function EventEditorField({
   error?: boolean;
   children: React.ReactNode;
 }) {
+  const FieldIcon = error ? TriangleAlertIcon : Icon;
+
   return (
     <div className="flex flex-col gap-1">
       <label
@@ -24,14 +26,7 @@ export default function EventEditorField({
           error && "text-error",
         )}
       >
-        {error ? (
-          <TriangleAlertIcon
-            className="text-error h-4 w-4 shrink-0"
-            strokeWidth={2}
-          />
-        ) : (
-          <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
-        )}
+        <FieldIcon className="h-4 w-4 shrink-0" strokeWidth={2} />
         {name}
         {infoPoint && (
           <InfoPoint
