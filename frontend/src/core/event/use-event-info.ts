@@ -68,7 +68,7 @@ export function useEventInfo(initialData?: EventInformation) {
 
   // DISPATCHERS (checks input, sets errors if needed)
   const setTitle = useCallback(
-    (title: string, lengthError?: boolean): void => {
+    (title: string, lengthError: boolean): void => {
       handleError(
         "title",
         title === ""
@@ -83,7 +83,7 @@ export function useEventInfo(initialData?: EventInformation) {
   );
 
   const setCustomCode = useCallback(
-    (code: string, lengthError?: boolean) => {
+    (code: string, lengthError: boolean) => {
       handleError(
         "customCode",
         lengthError ? MESSAGES.ERROR_EVENT_CODE_LENGTH : "",

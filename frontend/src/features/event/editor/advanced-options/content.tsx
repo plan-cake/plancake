@@ -48,7 +48,7 @@ export default function AdvancedOptionsContent({
     }
   }, 500);
 
-  const handleCustomCodeChange = (value: string, lengthError?: boolean) => {
+  const handleCustomCodeChange = (value: string, lengthError: boolean) => {
     setCustomCode(value, lengthError);
     if (value && !lengthError && checkCodeValidity(value)) {
       checkCodeAvailability(value);

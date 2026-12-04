@@ -14,7 +14,6 @@ type BaseProps = {
   type: FieldType;
   label: string;
   value: string;
-  onChange: (value: string, lengthError?: boolean) => void;
   onFocus?: () => void;
   onBlur?: () => void;
   disabled?: boolean;
@@ -24,20 +23,31 @@ type BaseProps = {
   showPasswordCriteria?: boolean;
   passwordCriteria?: { [key: string]: boolean };
   placeholder?: string;
-  maxLength?: number;
 };
 
-type OutlinedProps = BaseProps & {
+type LengthProps =
+  | {
+      maxLength: number;
+      onChange: (value: string, lengthError: boolean) => void;
+    }
+  | {
+      maxLength?: never;
+      onChange: (value: string) => void;
+    };
+
+type OutlinedProps = {
   fieldStyle: "outlined";
   inlineErrorPosition?: never;
 };
 
-type InlineProps = BaseProps & {
+type InlineProps = {
   fieldStyle: "inline";
   inlineErrorPosition?: "top" | "bottom";
 };
 
-type TextInputFieldProps = OutlinedProps | InlineProps;
+type TextInputFieldProps = BaseProps &
+  (OutlinedProps | InlineProps) &
+  LengthProps;
 
 export default function TextInputField(props: TextInputFieldProps) {
   const {
@@ -67,7 +77,11 @@ export default function TextInputField(props: TextInputFieldProps) {
 
   const handleChange = (next: string) => {
     const tooLong = maxLength && next.length > maxLength;
-    onChange(next, tooLong ? true : undefined);
+    if (maxLength !== undefined) {
+      onChange(next, tooLong ? true : false);
+    } else {
+      onChange(next);
+    }
   };
 
   const errorId = `${id}-error`;

@@ -161,7 +161,7 @@ export default function ClientPage({
     }
   }, 300);
 
-  const handleNameChange = (value: string, lengthError?: boolean) => {
+  const handleNameChange = (value: string, lengthError: boolean) => {
     setDisplayName(value);
     if (value.trim() === "") {
       checkNameAvailability.cancel();
@@ -494,7 +494,7 @@ function DisplayNameInput({
   useShortcut: boolean;
   session: Session;
   displayName: string;
-  handleNameChange: (name: string, lengthError?: boolean) => void;
+  handleNameChange: (name: string, lengthError: boolean) => void;
   saveDefaultName: boolean;
   setSaveDefaultName: (save: boolean) => void;
 }) {

@@ -61,7 +61,7 @@ export default function Page() {
     }
   };
 
-  const handleDefaultNameChange = (value: string, lengthError?: boolean) => {
+  const handleDefaultNameChange = (value: string, lengthError: boolean) => {
     setDefaultName(value);
     if (lengthError) {
       setDefaultNameError(MESSAGES.ERROR_DEFAULT_NAME_LENGTH);
