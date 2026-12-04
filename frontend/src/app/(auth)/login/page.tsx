@@ -115,7 +115,7 @@ export default function Page() {
           label="Email*"
           value={email}
           onChange={handleEmailChange}
-          style="outlined"
+          fieldStyle="outlined"
           error={errors.email || errors.api}
         />,
 
@@ -127,7 +127,7 @@ export default function Page() {
           label="Password*"
           value={password}
           onChange={handlePasswordChange}
-          style="outlined"
+          fieldStyle="outlined"
           error={errors.password || errors.api}
         />,
       ]}

@@ -161,12 +161,12 @@ export default function ClientPage({
     }
   }, 300);
 
-  const handleNameChange = (value: string) => {
+  const handleNameChange = (value: string, lengthError: boolean) => {
     setDisplayName(value);
     if (value.trim() === "") {
       checkNameAvailability.cancel();
       handleError("displayName", MESSAGES.ERROR_NAME_MISSING);
-    } else if (value.length > MAX_DISPLAY_NAME_LENGTH) {
+    } else if (lengthError) {
       checkNameAvailability.cancel();
       handleError("displayName", MESSAGES.ERROR_NAME_LENGTH);
     } else {
@@ -430,7 +430,7 @@ export default function ClientPage({
           rightButtons={[submitButton(false)]}
           viewTransitionName="painting-island"
         >
-          <div className="mx-3 -mt-2">
+          <div className="mx-3 mt-2">
             <DisplayNameInput
               errors={errors}
               useShortcut={false}
@@ -494,7 +494,7 @@ function DisplayNameInput({
   useShortcut: boolean;
   session: Session;
   displayName: string;
-  handleNameChange: (name: string) => void;
+  handleNameChange: (name: string, lengthError: boolean) => void;
   saveDefaultName: boolean;
   setSaveDefaultName: (save: boolean) => void;
 }) {
@@ -502,16 +502,15 @@ function DisplayNameInput({
     <TextInputField
       id="displayName"
       type="text"
+      fieldStyle="inline"
       label="Display name"
-      style="inline"
       value={displayName}
       onChange={handleNameChange}
       placeholder="add your name"
       error={errors.displayName}
-      maxLength={{
-        length: MAX_DISPLAY_NAME_LENGTH,
-        error: MESSAGES.ERROR_NAME_LENGTH,
-      }}
+      inlineErrorPosition="top"
+      className="w-fit"
+      maxLength={MAX_DISPLAY_NAME_LENGTH}
     />
   );
 

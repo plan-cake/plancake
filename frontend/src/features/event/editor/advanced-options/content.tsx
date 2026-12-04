@@ -1,7 +1,7 @@
-import { GlobeIcon, LinkIcon, TriangleAlertIcon } from "lucide-react";
+import { GlobeIcon, LinkIcon } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
 
-import InfoPoint from "@/components/info-point";
+import TextInputField from "@/components/text-input-field";
 import { useEventContext } from "@/core/event/context";
 import TimeZoneSelector from "@/features/event/components/selectors/timezone";
 import { AdvancedOptionsProps } from "@/features/event/editor/advanced-options/props";
@@ -9,11 +9,11 @@ import {
   MAX_EVENT_CODE_LENGTH,
   VALID_EVENT_CODE_REGEX,
 } from "@/features/event/editor/constants";
+import EventEditorField from "@/features/event/editor/field";
 import { MESSAGES } from "@/lib/messages";
 import { clientPost } from "@/lib/utils/api/client-fetch";
 import { ROUTES } from "@/lib/utils/api/endpoints";
 import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
-import { cn } from "@/lib/utils/classname";
 
 export default function AdvancedOptionsContent({
   isEditing,
@@ -27,10 +27,7 @@ export default function AdvancedOptionsContent({
   } = useEventContext();
 
   const checkCodeValidity = (code: string): boolean => {
-    if (code.length > MAX_EVENT_CODE_LENGTH) {
-      handleError("customCode", MESSAGES.ERROR_EVENT_CODE_LENGTH);
-      return false;
-    } else if (!VALID_EVENT_CODE_REGEX.test(code)) {
+    if (!VALID_EVENT_CODE_REGEX.test(code)) {
       handleError("customCode", MESSAGES.ERROR_EVENT_CODE_FORMAT);
       return false;
     }
@@ -51,11 +48,10 @@ export default function AdvancedOptionsContent({
     }
   }, 500);
 
-  const handleCustomCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    setCustomCode(newValue);
-    if (newValue && checkCodeValidity(newValue)) {
-      checkCodeAvailability(newValue);
+  const handleCustomCodeChange = (value: string, lengthError: boolean) => {
+    setCustomCode(value, lengthError);
+    if (value && !lengthError && checkCodeValidity(value)) {
+      checkCodeAvailability(value);
     }
   };
 
@@ -80,65 +76,41 @@ export default function AdvancedOptionsContent({
 
   return (
     <div className="flex flex-col gap-4 p-2 md:w-80">
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="timezone-select"
-          className="flex items-center gap-2 font-bold"
-        >
-          <GlobeIcon className="h-4 w-4" strokeWidth={2} />
-          Timezone
-        </label>
+      <EventEditorField icon={GlobeIcon} name="Timezone">
         <TimeZoneSelector
           id="timezone-select"
           value={eventRange.timezone}
           onChange={setTimezone}
           useShortcut={false}
         />
-      </div>
+      </EventEditorField>
 
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="custom-code-input"
-            className="flex items-center gap-2 font-bold"
-          >
-            <LinkIcon className="h-4 w-4" strokeWidth={2} />
-            {!isEditing && "Custom"} Event Code
-          </label>
-          <InfoPoint
-            title="Custom Event Codes"
-            description="More information about custom event codes"
-            tooltipContent={
-              <div className="max-w-xs p-1">{customCodeInfo}</div>
-            }
-            drawerContent={customCodeInfo}
-            drawerNesting={1}
-            className="h-5 w-5 opacity-75"
-          />
-        </div>
-        <input
+      <EventEditorField
+        icon={LinkIcon}
+        name={`${isEditing ? "" : "Custom"} Event Code`}
+        error={!!errors.customCode}
+        infoPoint={{
+          title: "Custom Event Codes",
+          description: "More information about custom event codes",
+          tooltipContent: <div className="max-w-xs p-1">{customCodeInfo}</div>,
+          drawerContent: customCodeInfo,
+          drawerNesting: 1,
+        }}
+      >
+        <TextInputField
           id="custom-code-input"
           type="text"
+          fieldStyle="inline"
+          label="Custom Event Code"
           value={customCode}
           onChange={handleCustomCodeChange}
           placeholder="optional"
+          error={errors.customCode}
+          hideErrorIcon
+          maxLength={MAX_EVENT_CODE_LENGTH}
           disabled={isEditing}
-          className={cn(
-            "border-b-1 border-foreground/60 w-full focus:outline-none",
-            isEditing && "cursor-not-allowed opacity-50",
-            errors.customCode ? "border-error placeholder:text-error" : "",
-          )}
         />
-        {errors.customCode && (
-          <div className="text-error flex items-center gap-1 text-sm">
-            <TriangleAlertIcon
-              className="inline h-4 w-4 shrink-0"
-              strokeWidth={2}
-            />
-            {errors.customCode}
-          </div>
-        )}
-      </div>
+      </EventEditorField>
     </div>
   );
 }

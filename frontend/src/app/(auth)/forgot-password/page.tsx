@@ -110,7 +110,7 @@ export default function Page() {
               label="Email*"
               value={email}
               onChange={handleEmailChange}
-              style="outlined"
+              fieldStyle="outlined"
               error={errors.email || errors.api}
             />,
           ]}
