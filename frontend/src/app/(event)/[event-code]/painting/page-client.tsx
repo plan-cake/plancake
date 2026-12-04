@@ -161,12 +161,12 @@ export default function ClientPage({
     }
   }, 300);
 
-  const handleNameChange = (value: string) => {
+  const handleNameChange = (value: string, lengthError?: boolean) => {
     setDisplayName(value);
     if (value.trim() === "") {
       checkNameAvailability.cancel();
       handleError("displayName", MESSAGES.ERROR_NAME_MISSING);
-    } else if (value.length > MAX_DISPLAY_NAME_LENGTH) {
+    } else if (lengthError) {
       checkNameAvailability.cancel();
       handleError("displayName", MESSAGES.ERROR_NAME_LENGTH);
     } else {
@@ -494,7 +494,7 @@ function DisplayNameInput({
   useShortcut: boolean;
   session: Session;
   displayName: string;
-  handleNameChange: (name: string) => void;
+  handleNameChange: (name: string, lengthError?: boolean) => void;
   saveDefaultName: boolean;
   setSaveDefaultName: (save: boolean) => void;
 }) {
@@ -510,10 +510,7 @@ function DisplayNameInput({
       error={errors.displayName}
       inlineErrorPosition="top"
       className="w-fit"
-      maxLength={{
-        length: MAX_DISPLAY_NAME_LENGTH,
-        error: MESSAGES.ERROR_NAME_LENGTH,
-      }}
+      maxLength={MAX_DISPLAY_NAME_LENGTH}
     />
   );
 
