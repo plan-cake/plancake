@@ -25,9 +25,12 @@ export default function EventEditorField({
         )}
       >
         {error ? (
-          <TriangleAlertIcon className="text-error h-4 w-4" strokeWidth={2} />
+          <TriangleAlertIcon
+            className="text-error h-4 w-4 shrink-0"
+            strokeWidth={2}
+          />
         ) : (
-          <Icon className="h-4 w-4" strokeWidth={2} />
+          <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
         )}
         {name}
         {infoPoint && (
