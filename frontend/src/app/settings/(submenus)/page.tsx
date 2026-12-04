@@ -61,9 +61,9 @@ export default function Page() {
     }
   };
 
-  const handleDefaultNameChange = (value: string) => {
+  const handleDefaultNameChange = (value: string, lengthError?: boolean) => {
     setDefaultName(value);
-    if (value.length > MAX_DEFAULT_NAME_LENGTH) {
+    if (lengthError) {
       setDefaultNameError(MESSAGES.ERROR_DEFAULT_NAME_LENGTH);
     } else {
       setDefaultNameError("");
@@ -101,10 +101,7 @@ export default function Page() {
                 onChange={handleDefaultNameChange}
                 error={defaultNameError}
                 fieldStyle="outlined"
-                maxLength={{
-                  length: MAX_DEFAULT_NAME_LENGTH,
-                  error: MESSAGES.ERROR_DEFAULT_NAME_LENGTH,
-                }}
+                maxLength={MAX_DEFAULT_NAME_LENGTH}
               />
             </div>
             <div
