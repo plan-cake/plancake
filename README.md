@@ -82,7 +82,7 @@ The most commonly used commands:
 | Start/Resume | `make up`      | Pulls the latest images and starts the containers in the background           |
 | Full Rebuild | `make build`   | Rebuilds images from source (bypasses the registry) and starts the containers |
 | Stop         | `make down`    | Stops and removes containers and networks                                     |
-| Restart      | `make restart` | Restarts containers without rebuilding (useful for `.env` changes)            |
+| Restart      | `make restart` | Recreates containers without rebuilding images (applies `.env` changes)       |
 
 See [`docs/docker.md`](docs/docker.md#makefile) for the full command list (logs, shells, migrations, and more) and run `make help` at any time to see it from the terminal.
 

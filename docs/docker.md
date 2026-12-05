@@ -92,7 +92,7 @@ This is the full list current supported commands:
 | Start/Resume      | `make up`             | Pulls the latest images and starts the containers in the background           |
 | Full Rebuild      | `make build`          | Rebuilds images from source (bypasses the registry) and starts the containers |
 | Stop              | `make down`           | Stops and removes containers and networks                                     |
-| Restart           | `make restart`        | Restarts containers without rebuilding (useful for `.env` changes)            |
+| Restart           | `make restart`        | Recreates containers without rebuilding images (applies `.env` changes)       |
 | Backend Logs      | `make logs-api`       | Streams the backend Django logs                                               |
 | Frontend Logs     | `make logs-web`       | Streams the frontend Next.js logs                                             |
 | URLs              | `make url`            | Displays local and network URLs                                               |

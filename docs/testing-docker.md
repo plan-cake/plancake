@@ -20,7 +20,7 @@ Then exercise it:
 - `make logs-api` / `make logs-web` — check `start.sh` ran cleanly (dependency install, migrations) and didn't just silently continue past a failure.
 - `make migrate` / `make makemigrations` — exercises the backend against whatever DB is configured in `backend/.env`.
 - `docker compose exec redis redis-cli ping` — confirms redis is reachable on the internal network; `redis-cli -h 127.0.0.1 ping` from the host confirms the port binding still works for a natively-run Celery worker.
-- `make restart` then re-check the above — confirms `.env` changes take effect without a full rebuild.
+- Change a value in `.env`, run `make restart`, then re-check the above — confirms `.env` changes take effect without a full rebuild.
 - `make down` — confirms teardown is clean (`docker compose ps` should be empty after).
 
 `make up` and `make -n up` (dry-run) will still show you what `IMAGE_TAG` resolves to for the current branch, but don't expect the actual pull to succeed until something has been published.
