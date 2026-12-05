@@ -14,7 +14,9 @@ services:
     volumes:
       - ./backend:/app
     ports:
-      - "8000:8000"
+      # Localhost only: the backend runs with DEBUG=True, so it shouldn't be reachable
+      # from your network. The browser reaches it through the frontend's /api rewrite.
+      - "127.0.0.1:8000:8000"
     env_file:
       - ./backend/.env
     environment:

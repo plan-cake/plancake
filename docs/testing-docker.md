@@ -1,62 +1,56 @@
-# Testing the Docker Setup Locally
+# Testing the Docker Setup
 
-This walks through verifying changes to the Docker/Compose/Makefile setup, in order of how much you actually need to touch GitHub to do it.
+How to verify changes to the Dockerfiles, `docker-compose.yml`, the `Makefile`, and the image workflows. The sections go from "no GitHub needed" to "needs a real push or PR". For how the setup works, see [`docker.md`](docker.md).
 
-> **Current state:** nothing has been published to `ghcr.io/plan-cake` yet — no PR has merged into `main` or a version branch, so `publish-images.yml` has never run. That means `make up` (which pulls from the registry) has nothing to pull right now. `make build` (builds from local source, ignores the registry) is the only way to run the stack until a first image exists.
+## 1. The Compose stack (local only)
 
-## 1. Compose stack (no GitHub involved)
-
-For anything in `docker-compose.yml`, the Dockerfiles, `start.sh`, or the `Makefile` targets, this is the whole loop:
+For changes to `docker-compose.yml`, a Dockerfile, a `start.sh`, or a `Makefile` target:
 
 ```bash
-make build      # rebuilds from source, ignores the registry — works today
-make url        # prints local + network URLs
+make build      # builds both images from your working tree and starts the stack
+make url        # prints the local and network URLs
 ```
 
-Then exercise it:
+Then check:
 
-- `curl localhost:3000` / `curl localhost:8000` — confirm both services actually came up.
-- `make shell-api` / `make shell-web` — open a shell in each container.
-- `make logs-api` / `make logs-web` — check `start.sh` ran cleanly (dependency install, migrations) and didn't just silently continue past a failure.
-- `make migrate` / `make makemigrations` — exercises the backend against whatever DB is configured in `backend/.env`.
-- `docker compose exec redis redis-cli ping` — confirms redis is reachable on the internal network; `redis-cli -h 127.0.0.1 ping` from the host confirms the port binding still works for a natively-run Celery worker.
-- Change a value in `.env`, run `make restart`, then re-check the above — confirms `.env` changes take effect without a full rebuild.
-- `make down` — confirms teardown is clean (`docker compose ps` should be empty after).
+- **Both services came up:** `curl -I localhost:3000` and `curl -I localhost:8000`. The backend only listens on `127.0.0.1`, so it isn't reachable from other devices on your network.
+- **`start.sh` ran cleanly:** `make logs-web` and `make logs-api`. The frontend should say `node_modules is up to date` (or reinstall once after a lockfile/patch change), and the backend should get past `Applying database migrations...`.
+- **Shells:** `make shell-web` and `make shell-api`.
+- **Migrations:** `make migrate` and `make makemigrations`, against the database in `backend/.env`.
+- **Redis:** `docker compose exec redis redis-cli ping` checks it's reachable on the Docker network. `redis-cli -h 127.0.0.1 ping` from your machine checks the port mapping that a natively run Celery worker uses. If you also run Redis natively, port 6379 is already taken and `make up` fails to start the `redis` container. Stop the native one first.
+- **`.env` changes apply:** change a value in `backend/.env` or `frontend/.env`, run `make restart`, and check it took effect. `make restart` recreates the containers, which is what picks up env changes; a plain `docker compose restart` doesn't.
+- **Dependency changes:** change `frontend/package-lock.json` or a file in `frontend/patches/` and restart. `start.sh` should run `npm ci` once, and not again on the next restart.
+- **Teardown:** `make down`, then `docker compose ps -a` should be empty.
 
-`make up` and `make -n up` (dry-run) will still show you what `IMAGE_TAG` resolves to for the current branch, but don't expect the actual pull to succeed until something has been published.
+To check which image tag the current branch resolves to without running anything: `make -n up`.
 
-None of this touches GHCR or GitHub Actions — it's the fastest loop and covers the large majority of what changes day to day.
+## 2. Pulling published images
 
-## 2. Building the way CI does (still no GitHub)
+`make up` pulls `ghcr.io/plan-cake/plancake-{backend,frontend}:<IMAGE_TAG>`. On `main` the tag is `latest`; on any other branch it's `v` + `frontend/package.json`'s version. If that tag isn't published (e.g. a version branch that hasn't been pushed yet), the pull is skipped and Compose builds the image locally instead, so `make up` still works.
 
-`publish-images.yml` builds with specific Dockerfiles/contexts/platforms. You can reproduce that build locally, without pushing, to catch CI-specific breakage (e.g. something that only fails on one platform; CI builds each platform on a native runner, and locally `buildx` emulates the other one with QEMU):
+To check a published image directly:
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 \
-  --target dev ./backend
-
-docker buildx build --platform linux/amd64,linux/arm64 \
-  --target dev ./frontend
+docker buildx imagetools inspect ghcr.io/plan-cake/plancake-frontend:v1.0.2
 ```
 
-(Swap in whichever Dockerfile the workflow currently references for each image — check `.github/workflows/publish-images.yml` if that's changed since this was written.)
+It should list both `linux/amd64` and `linux/arm64`.
 
-## 3. The GitHub Actions workflows themselves
+## 3. Building the way CI does (local only)
 
-Three workflows are harder to test locally because they either push to the real registry or need a real pull request:
+`publish-images.yml` builds the `dev` stage of each Dockerfile for both platforms. To catch something that only breaks on the other platform, build both locally without pushing (the non-native one is emulated with QEMU, so it's slow):
 
-- **`publish-images.yml`** — pushes to `ghcr.io/plan-cake/...` on every push to `main`/`v*.*.*`. No dry-run mode; it always pushes for real.
-- **`clean-up.yml`** — deletes images from `ghcr.io/plan-cake/...`. Destructive by design, though it does support `dry-run: true`.
-- **`merge-protect.yml`** — only runs on `pull_request` events, so it needs an actual PR to trigger.
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 --target dev ./backend
+docker buildx build --platform linux/amd64,linux/arm64 --target dev ./frontend
+```
 
-### Is a sandbox (separate org/repo) necessary?
+CI doesn't build the `prod` stages. If you change something that affects them, build them locally too: `docker build ./backend` and `docker build ./frontend`.
 
-**Not for #1 and #2 above** — Compose, the Makefile, and Dockerfile changes are fully testable locally with no GitHub involvement at all.
+## 4. The workflows (needs GitHub)
 
-**For the three CI workflows, it depends on whether real published images/tags exist yet to put at risk:**
+- **`publish-images.yml`** pushes to the real registry on every push to `main` or a version branch. There's no dry-run mode. To re-run it without a new commit, use **Run workflow** on the Actions tab and pick the branch; the version checks still apply, so it refuses to publish from any branch other than `main` or a matching, unreleased version branch.
+- **`clean-up.yml`** deletes untagged images. Run it manually with `dry-run: true` first. It logs what it would delete without deleting anything.
+- **`merge-protect.yml`** only runs on pull requests. The easiest way to test the version gating is with throwaway PRs in a personal fork. The version checks can also be run locally, e.g. `.github/actions/check-version/check-version.sh unreleased v1.0.2`.
 
-- Right now, since nothing has been published, the first real run of `publish-images.yml` (e.g. via the first merge to a version branch) doesn't risk overwriting anything — there's no existing tag to clobber. A sandbox mainly earns its cost *after* real release tags exist and something (a deployment, a rollback plan) depends on them — that's when testing further changes to `publish-images.yml` against the real `plan-cake` registry risks breaking something in use.
-- **`clean-up.yml`** rarely needs a sandbox even once images exist — `workflow_dispatch` it directly with `dry-run: true` against the real repo. It logs exactly what it would delete without touching anything, which is enough to validate retention/tag-filtering logic (e.g. confirming `skip-tags` actually excludes release tags) before ever flipping `dry-run` back to `false`.
-- **`merge-protect.yml`** is easiest to test in a personal fork regardless of registry state — open real PRs there against a `main`-equivalent branch to exercise the branch-name/version-match gating, rather than opening throwaway PRs on the real repo.
-
-So: not required infrastructure to maintain long-term. It's a one-off tool worth spinning up once there's a real published tag you don't want to risk breaking, mainly for iterating on `publish-images.yml`.
+A separate sandbox org isn't needed for day-to-day changes. It's only worth setting up if you need to iterate on `publish-images.yml` itself without touching the real tags.

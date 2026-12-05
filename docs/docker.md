@@ -37,7 +37,7 @@ Each service has a single `Dockerfile` with a stage per environment, so dev and 
 
 Build a specific stage with `docker build --target dev ./backend` (or `./frontend`).
 
-Base images are pinned to exact versions (e.g. `python:3.13.18-slim`, `node:22.23.5-alpine`) so builds are reproducible. Dependabot keeps them patched (see [Dependabot](#dependabot)).
+Base images are pinned to exact versions (e.g. `python:3.13.18-slim`, `node:24.23.0-alpine`) so builds are reproducible. Dependabot keeps them patched (see [Dependabot](#dependabot)).
 
 ### Backend (`backend/Dockerfile`)
 
@@ -48,9 +48,9 @@ Based on `python:3.13-slim`. The shared `base` stage installs `requirements.txt`
 
 ### Frontend (`frontend/Dockerfile`)
 
-Based on `node:22-alpine` (the current Node LTS, matching CI's `formatting.yml`).
+Based on `node:24-alpine` (the active Node LTS, matching CI's `formatting.yml`).
 
-- **`dev`**: installs dependencies and runs `frontend/start.sh`, which reinstalls `node_modules` only when `package-lock.json` has changed, then starts `npm run dev`. It uses `npm ci`, so the lockfile on your machine is never rewritten through the bind mount. To tell whether the lockfile changed, it stores the lockfile's hash in `node_modules/.lockfile-hash` inside the `node_modules` volume.
+- **`dev`**: installs dependencies and runs `frontend/start.sh`, which reinstalls `node_modules` only when `package-lock.json` or `patches/` has changed, then starts `npm run dev`. It uses `npm ci`, so the lockfile on your machine is never rewritten through the bind mount. To tell whether the lockfile changed, it stores a hash of the lockfile and patches in `node_modules/.lockfile-hash` inside the `node_modules` volume.
 - **`prod`**: multi-stage production build (`dependencies` → `builder` → `prod`). Uses Next.js's standalone output to keep the final image small, and runs as the built-in non-root `node` user. `NEXT_PUBLIC_*` values are passed in as build args, since they're inlined into the client bundle at build time.
 
 ### `.dockerignore`
