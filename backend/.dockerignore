@@ -1,13 +1,14 @@
+# Patterns are matched from the root of the build context, so anything that can appear
+# in subdirectories needs a **/ prefix (e.g. `__pycache__/` alone only matches the root).
+
 # Python Bytecode
-__pycache__/
-*.py[cod]
-*.pyc
-*.pyo
-*$py.class
-*.so
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/*.so
 
 # Documentation
-*.md
+**/*.md
 docs/
 
 # Virtual Environments
@@ -18,8 +19,8 @@ env/
 
 # Git and OS files
 .git/
-.DS_Store
-Thumbs.db
+**/.DS_Store
+**/Thumbs.db
 
 # Environment variables (only commit template files)
 .env
@@ -38,8 +39,8 @@ docker-compose*.yaml
 docker-compose*.yml
 
 # Logs and Databases
-*.db
-*.log
+**/*.db
+**/*.log
 db.sqlite3
 db.sqlite3-journal
 
