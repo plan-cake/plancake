@@ -5,12 +5,12 @@
   --glass-base: var(--color-background);
   --glass-base-amt: 50%;
   --glass-tint: var(--color-foreground);
-  --glass-tint-amt: 20%;
+  --glass-tint-amt: 15%;
 
   --glass-border-base: var(--color-background);
   --glass-border-base-amt: 50%;
   --glass-border-tint: var(--color-foreground);
-  --glass-border-tint-amt: 40%;
+  --glass-border-tint-amt: 20%;
 
   --glass-highlight: white;
   --glass-highlight-top-amt: 100%;
