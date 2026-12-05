@@ -7,8 +7,9 @@ import { FloatingDrawer } from "@/features/drawer";
 import { FloatingDrawerProps } from "@/features/drawer/props";
 import Tooltip, { TooltipSide } from "@/features/system-feedback/tooltip/base";
 import usePointerType from "@/lib/hooks/use-pointer-type";
+import { cn } from "@/lib/utils/classname";
 
-type InfoPointProps = {
+export type InfoPointProps = {
   /**
    * The side the tooltip should appear on when hovering.
    *
@@ -69,7 +70,11 @@ export default function InfoPoint({
           aria-label={description}
           className="cursor-help"
         >
-          {children ?? <CircleQuestionMarkIcon className={className} />}
+          {children ?? (
+            <CircleQuestionMarkIcon
+              className={cn("text-foreground/75", className)}
+            />
+          )}
         </Trigger>
       </Tooltip>
       <FloatingDrawer

@@ -1,7 +1,6 @@
 import { GlobeIcon, LinkIcon, TriangleAlertIcon } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
 
-import InfoPoint from "@/components/info-point";
 import { useEventContext } from "@/core/event/context";
 import TimeZoneSelector from "@/features/event/components/selectors/timezone";
 import { AdvancedOptionsProps } from "@/features/event/editor/advanced-options/props";
@@ -9,6 +8,7 @@ import {
   MAX_EVENT_CODE_LENGTH,
   VALID_EVENT_CODE_REGEX,
 } from "@/features/event/editor/constants";
+import EventEditorField from "@/features/event/editor/field";
 import { MESSAGES } from "@/lib/messages";
 import { clientPost } from "@/lib/utils/api/client-fetch";
 import { ROUTES } from "@/lib/utils/api/endpoints";
@@ -80,42 +80,27 @@ export default function AdvancedOptionsContent({
 
   return (
     <div className="flex flex-col gap-4 p-2 md:w-80">
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="timezone-select"
-          className="flex items-center gap-2 font-bold"
-        >
-          <GlobeIcon className="h-4 w-4" strokeWidth={2} />
-          Timezone
-        </label>
+      <EventEditorField icon={GlobeIcon} name="Timezone">
         <TimeZoneSelector
           id="timezone-select"
           value={eventRange.timezone}
           onChange={setTimezone}
           useShortcut={false}
         />
-      </div>
+      </EventEditorField>
 
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="custom-code-input"
-            className="flex items-center gap-2 font-bold"
-          >
-            <LinkIcon className="h-4 w-4" strokeWidth={2} />
-            {!isEditing && "Custom"} Event Code
-          </label>
-          <InfoPoint
-            title="Custom Event Codes"
-            description="More information about custom event codes"
-            tooltipContent={
-              <div className="max-w-xs p-1">{customCodeInfo}</div>
-            }
-            drawerContent={customCodeInfo}
-            drawerNesting={1}
-            className="h-5 w-5 opacity-75"
-          />
-        </div>
+      <EventEditorField
+        icon={LinkIcon}
+        name={`${isEditing ? "" : "Custom"} Event Code`}
+        error={!!errors.customCode}
+        infoPoint={{
+          title: "Custom Event Codes",
+          description: "More information about custom event codes",
+          tooltipContent: <div className="max-w-xs p-1">{customCodeInfo}</div>,
+          drawerContent: customCodeInfo,
+          drawerNesting: 1,
+        }}
+      >
         <input
           id="custom-code-input"
           type="text"
@@ -138,7 +123,7 @@ export default function AdvancedOptionsContent({
             {errors.customCode}
           </div>
         )}
-      </div>
+      </EventEditorField>
     </div>
   );
 }
