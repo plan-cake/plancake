@@ -45,7 +45,7 @@ type BaseDrawerProps = {
   showHandle?: boolean;
   /**
    * Whether to apply a frosted glass effect to the drawer background
-   * @default false
+   * @default true
    */
   frostedGlass?: boolean;
   /**
@@ -54,11 +54,6 @@ type BaseDrawerProps = {
    * @default true
    * */
   modal?: boolean;
-  /**
-   * Whether to show an overlay behind the drawer when open.
-   * @default !frostedGlass && modal
-   */
-  showOverlay?: boolean;
   /**
    * The nesting level of the drawer.
    * - `false` or `0`: Base level drawer.
