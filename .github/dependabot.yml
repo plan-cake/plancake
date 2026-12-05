@@ -1,0 +1,36 @@
+version: 2
+updates:
+  # Pinned action SHAs in .github/workflows. Grouped into one weekly PR to cut noise.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # Base images in the Dockerfiles (python, node). Language runtime upgrades are done by
+  # hand on purpose:
+  #   - node: only even-numbered majors are LTS, and Dependabot can't tell them apart
+  #   - python: a minor version (3.13 -> 3.14) is effectively a major upgrade
+  - package-ecosystem: "docker"
+    directories: ["/backend", "/frontend"]
+    schedule:
+      interval: "weekly"
+    groups:
+      docker-images:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  # Images in docker-compose.yml (redis). Major Redis upgrades are done by hand.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "redis"
+        update-types: ["version-update:semver-major"]
