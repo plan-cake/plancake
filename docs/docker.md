@@ -171,6 +171,19 @@ Runtime upgrades are done by hand on purpose, so Dependabot ignores:
 
 When you upgrade one of these, update the matching version in the docs and in `formatting.yml` (Node).
 
+#### Retarget Dependabot PRs to the current version branch
+
+Dependabot opens its PRs against `main`, and `merge-protect.yml` fails any PR into `main` that doesn't come from a version branch. That's intended: merging into `main` re-publishes the released `vX.Y.Z` and `latest` tags, so updates have to go out with a release like any other change.
+
+For each Dependabot PR:
+
+1. On the PR, click **Edit** next to the title and change the base branch from `main` to the current version branch (e.g. `v1.0.4`).
+2. `merge-protect.yml` re-runs automatically when the base changes. Merge once the checks pass.
+
+The update then reaches `main` through the next release PR. Don't exempt Dependabot from `merge-protect.yml` or merge its PRs into `main` directly.
+
+`target-branch` in `dependabot.yml` can't do this automatically: Dependabot reads its config from `main` only, so pointing it at each new version branch would itself need a release.
+
 ## Known Gaps / Follow-ups
 
 - No Celery worker/beat service in Compose — daily cleanup task won't run unless started natively.

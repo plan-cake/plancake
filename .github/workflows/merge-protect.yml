@@ -24,6 +24,13 @@ jobs:
       - name: Check branch
         if: github.base_ref == 'main'
         run: |
+          # Dependabot always opens its PRs against main. They're meant to ship with the
+          # next release, like any other change (see docs/docker.md#dependabot).
+          if [[ "$HEAD_REF" == dependabot/* ]]; then
+            echo "::error::Dependabot PRs can't merge into main directly. Change this PR's base branch to the current version branch (Edit next to the PR title). This check re-runs automatically."
+            exit 1
+          fi
+
           if [[ ! "$HEAD_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::You can only merge to main from version branches (e.g. v1.2.3)."
             exit 1
