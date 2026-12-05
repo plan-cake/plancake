@@ -77,7 +77,7 @@ export default function ShareMenuContent({
               initial={{ opacity: 0, height: 0, marginBottom: 0 }}
               animate={{ opacity: 1, height: "auto", marginBottom: "1rem" }}
               exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-              className="overflow-hidden"
+              className="rounded-4xl overflow-hidden"
             >
               <QRCode url={currentURL} />
             </motion.div>
