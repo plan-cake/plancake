@@ -4,6 +4,7 @@ import { BroomIcon } from "lucide-react";
 
 import { ALL_WEEKDAYS, Weekday } from "@/core/event/types";
 import ActionButton from "@/features/button/components/action";
+import { cn } from "@/lib/utils/classname";
 
 export default function WeekdayRangePresets({
   weekdays,
@@ -45,16 +46,14 @@ export default function WeekdayRangePresets({
           setWeekdayRange(new Set(["Mon", "Tue", "Wed", "Thu", "Fri"]))
         }
         fullWidth
-        disabled={isWeekdays}
-        className="justify-center"
+        className={cn("justify-center", isWeekdays && "outline-accent outline")}
       />
       <ActionButton
         buttonStyle="frosted glass inset"
         label="All Week"
         onClick={() => setWeekdayRange(new Set(ALL_WEEKDAYS))}
         fullWidth
-        className="justify-center"
-        disabled={isAllWeek}
+        className={cn("justify-center", isAllWeek && "outline-accent outline")}
       />
     </div>
   );
