@@ -116,7 +116,7 @@
 
     &:where(.dark, .dark *) {
       --glass-base-amt: 0%;
-      --glass-tint-amt: 20%;
+      --glass-tint-amt: 10%;
     }
   }
 
