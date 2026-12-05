@@ -113,7 +113,6 @@ class ThrottleScopes:
     USER_ACCOUNT_CREATION = ThrottleScope(
         "user_account_creation", "User account creation"
     )
-    RESEND_EMAIL = ThrottleScope("resend_email", "Email resend")
     GUEST_ACCOUNT_CREATION = ThrottleScope(
         "guest_account_creation", "Guest account creation"
     )
@@ -132,7 +131,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         ThrottleScopes.GLOBAL.key: "300/min",
         ThrottleScopes.USER_ACCOUNT_CREATION.key: "100/min",
-        ThrottleScopes.RESEND_EMAIL.key: "20/hour",
         ThrottleScopes.GUEST_ACCOUNT_CREATION.key: "100/min",
         ThrottleScopes.LOGIN.key: "30/hour",
         ThrottleScopes.PASSWORD_RESET.key: "10/hour",
@@ -151,10 +149,9 @@ SESS_EXP_SECONDS = 3600  # 1 hour
 LONG_SESS_EXP_SECONDS = 31536000  # 1 year
 
 EMAIL_CODE_EXP_SECONDS = 600  # 10 minutes
-
-PWD_RESET_EXP_SECONDS = 600  # 10 minutes
-
-AUTHED_PWD_RESET_EXP_SECONDS = 600  # 10 minutes
+PWD_RESET_CODE_EXP_SECONDS = 600  # 10 minutes
+PWD_RESET_TOKEN_EXP_SECONDS = 600  # 10 minutes
+MAX_VERIFICATION_CODE_ATTEMPTS = 10
 
 URL_CODE_EXP_SECONDS = 1209600  # 14 days
 
@@ -313,8 +310,10 @@ class PlancakeLogger(logging.Logger):
 # Now any logger in the project will have access to this class
 logging.setLoggerClass(PlancakeLogger)
 
-RAND_URL_CODE_LENGTH = 8
+MAX_URL_CODE_LENGTH = 32
+URL_CODE_FORMAT_REGEX = r"[A-Za-z0-9\-]+"
 
+RAND_URL_CODE_LENGTH = 8
 RAND_URL_CODE_ATTEMPTS = 4
 
 MAX_DATE_TIME_EVENT_DAYS = 64
