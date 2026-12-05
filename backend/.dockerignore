@@ -54,3 +54,8 @@ htmlcov/
 # Developer Tools
 .vscode/
 .idea/
+
+# Local virtualenv, logs and Celery beat state
+myenv/
+filepath/
+celerybeat-schedule
