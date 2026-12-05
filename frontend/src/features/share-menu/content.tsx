@@ -84,7 +84,7 @@ export default function ShareMenuContent({
           )}
         </AnimatePresence>
         <ActionButton
-          buttonStyle="semi-transparent"
+          buttonStyle="frosted glass inset"
           icon={<QrCodeIcon />}
           label={`${qrCodeShown ? "Hide" : "Show"} QR Code`}
           onClick={() => setQrCodeShown(!qrCodeShown)}

@@ -32,31 +32,29 @@ export default function WeekdayRangePresets({
   return (
     <div className="flex w-full gap-2">
       <ActionButton
-        buttonStyle="semi-transparent"
+        buttonStyle="frosted glass inset"
         icon={<BroomIcon />}
         onClick={() => setWeekdayRange(new Set())}
         disabled={weekdays.size === 0}
         tooltip="Clear Selection"
       />
       <ActionButton
-        buttonStyle={
-          isWeekdays ? "bordered semi-transparent" : "semi-transparent"
-        }
+        buttonStyle="frosted glass inset"
         label="Weekdays"
         onClick={() =>
           setWeekdayRange(new Set(["Mon", "Tue", "Wed", "Thu", "Fri"]))
         }
         fullWidth
+        disabled={isWeekdays}
         className="justify-center"
       />
       <ActionButton
-        buttonStyle={
-          isAllWeek ? "bordered semi-transparent" : "semi-transparent"
-        }
+        buttonStyle="frosted glass inset"
         label="All Week"
         onClick={() => setWeekdayRange(new Set(ALL_WEEKDAYS))}
         fullWidth
         className="justify-center"
+        disabled={isAllWeek}
       />
     </div>
   );
