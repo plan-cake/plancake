@@ -7,6 +7,7 @@ import OtpStep from "@/features/account/setting-dialogs/change-password/steps/ot
 import ResetStep from "@/features/account/setting-dialogs/change-password/steps/reset";
 import { useChangePasswordFlow } from "@/features/account/setting-dialogs/change-password/use-change-password";
 import EmptyButton from "@/features/button/components/empty";
+import CaptchaWidget from "@/features/captcha/components/widget";
 import { FormDialog } from "@/features/system-feedback";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
 
@@ -40,8 +41,8 @@ export default function ChangePasswordDialog() {
     onConfirmHandler = flow.handleChangePassword;
     dialogContent = <ChangeStep flow={flow} />;
   } else if (displayStep === "OTP") {
-    dialogTitle = "Enter Reset Code";
-    dialogDescriptionText = "Please enter the code sent to your email.";
+    dialogTitle = "Verify It's You";
+    dialogDescriptionText = "We sent a code to your email, input it below.";
     submitLabel = "Verify Code";
     onConfirmHandler = () => flow.handleVerifyOTP();
     dialogContent = <OtpStep flow={flow} />;
@@ -67,6 +68,7 @@ export default function ChangePasswordDialog() {
       submitDisabled={!isMobile && !!flow.invalidForm}
     >
       {dialogContent}
+      <CaptchaWidget key={flow.captcha.key} {...flow.captcha.widgetProps} />
     </FormDialog>
   );
 }

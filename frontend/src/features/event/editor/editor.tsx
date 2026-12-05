@@ -5,7 +5,6 @@ import { memo, useMemo, useState } from "react";
 import { ClockIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import Captcha from "@/components/captcha";
 import MobileFooterIsland from "@/components/mobile-footer-island";
 import SegmentedControl from "@/components/segmented-control";
 import TextInputField from "@/components/text-input-field";
@@ -14,6 +13,8 @@ import checkUnselectedRange from "@/core/event/lib/unselected-range";
 import { EventInformation } from "@/core/event/types";
 import ActionButton from "@/features/button/components/action";
 import LinkButton from "@/features/button/components/link";
+import CaptchaWidget from "@/features/captcha/components/widget";
+import { useCaptcha } from "@/features/captcha/use-captcha";
 import GridPageDaysSelector from "@/features/event/components/selectors/grid-page-days";
 import TimeSelector from "@/features/event/components/selectors/time";
 import AdvancedOptions from "@/features/event/editor/advanced-options/advanced-options";
@@ -84,14 +85,13 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
       : MemoizedDateTimeGrid;
 
   // CAPTCHA STATES
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaInitError, setCaptchaInitError] = useState(false);
+  const captcha = useCaptcha({ errors, handleError });
 
   const [mobileTab, setMobileTab] = useState<SegmentedControlOption>("details");
 
   // CHECK FIELDS
   const invalidForm = useMemo(() => {
-    if (captchaInitError) {
+    if (captcha.initError) {
       return MESSAGES.ERROR_CAPTCHA_BLOCKED;
     }
 
@@ -133,7 +133,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
         : Object.keys(errors).length || title.length > MAX_TITLE_LENGTH
           ? MESSAGES.FORM_HAS_ERRORS
           : undefined;
-  }, [captchaInitError, title, eventRange, type, initialData, errors]);
+  }, [captcha.initError, title, eventRange, type, initialData, errors]);
 
   // SUBMIT EVENT INFO
   const submitEventInfo = async () => {
@@ -147,16 +147,14 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
         return false;
       }
 
-      if (type == "new" && !captchaToken) {
-        handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
-        return false;
-      }
+      if (type == "new" && !captcha.requireToken()) return false;
 
       const success = await submitEvent(
         { title, code: customCode, eventRange, timeslots },
         type,
         eventRange.type,
-        captchaToken,
+        captcha.token,
+        captcha.refresh,
         (code: string) => router.push(`/${code}`),
         handleError,
       );
@@ -185,7 +183,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
       label={type === "edit" ? "Update Event" : "Create Event"}
       tooltip={desktop && invalidForm ? invalidForm : undefined}
       onClick={submitEventInfo}
-      disabled={(desktop && !!invalidForm) || captchaInitError}
+      disabled={(desktop && !!invalidForm) || captcha.initError}
       loadOnSuccess
       hotkey={desktop ? { keys: "mod+enter" } : undefined}
     />
@@ -222,12 +220,7 @@ function EventEditorContent({ type, initialData }: EventEditorProps) {
       )}
 
       {type === "new" && (
-        <Captcha
-          backendVerificationFailed={!!errors.captcha}
-          onTokenChange={setCaptchaToken}
-          onClearBackendError={() => handleError("captcha", "")}
-          onInitError={() => setCaptchaInitError(true)}
-        />
+        <CaptchaWidget key={captcha.key} {...captcha.widgetProps} />
       )}
 
       <div className="-mb-1 flex w-full items-center justify-between">
