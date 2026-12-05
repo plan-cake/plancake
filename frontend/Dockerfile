@@ -1,23 +1,43 @@
-# This Dockerfile is used to build the production image for the frontend.
+# Frontend image, with a stage per environment:
+#   dev  - what Compose builds and CI publishes for local development. Runs start.sh,
+#          which syncs node_modules and runs the Next.js dev server.
+#   prod - multi-stage production build using Next.js's standalone output, running as the
+#          non-root "node" user. This is the default target (last stage).
+#
+# Build a specific stage with `docker build --target dev .`
 
-# The node version is specified as a build argument for ease of updating to the most
-# stable version of Node.js in the future.
-ARG NODE_VERSION=22-alpine
+# The exact version is pinned so builds are reproducible. Dependabot opens PRs for minor
+# and patch updates (see .github/dependabot.yml); move to a new major (LTS) version
+# deliberately.
+FROM node:22.23.5-alpine AS base
 
-## INSTALL DEPENDENCIES
-FROM node:${NODE_VERSION} AS dependencies
+ENV NEXT_TELEMETRY_DISABLED=1
 
 WORKDIR /app
 
-# Install dependencies. The patches are needed for the patch-package postinstall step.
-COPY package.json package-lock.json* ./
+## INSTALL DEPENDENCIES
+FROM base AS dependencies
+
+# The patches are needed for the patch-package postinstall step
+COPY package.json package-lock.json ./
 COPY patches ./patches
 RUN npm ci
 
-## BUILD IMAGE
-FROM node:${NODE_VERSION} AS builder
+## DEVELOPMENT
+FROM dependencies AS dev
 
-WORKDIR /app
+# Record which lockfile node_modules was installed from. start.sh compares against this
+# to decide whether it needs to reinstall (see start.sh).
+RUN sha256sum package-lock.json | cut -d ' ' -f 1 > node_modules/.lockfile-hash
+
+COPY . .
+
+EXPOSE 3000
+
+CMD ["sh", "./start.sh"]
+
+## BUILD
+FROM base AS builder
 
 # NEXT_PUBLIC_* variables are inlined into the client bundle at build time, so they
 # must be passed in as build arguments (.env is excluded from the build context).
@@ -32,24 +52,23 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_STANDALONE=true
 
 COPY --from=dependencies /app/node_modules ./node_modules
-
 COPY . .
 
 RUN npm run build
 
-## RUN APPLICATION
-FROM node:${NODE_VERSION} AS runner
+## PRODUCTION
+FROM base AS prod
 
-WORKDIR /app
+# HOSTNAME must be overridden: Docker sets it to the container ID, and the standalone
+# server binds to it
+ENV NODE_ENV=production \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000
 
-ENV NODE_ENV=production
-
-# Copy production assets
 COPY --from=builder --chown=node:node /app/public ./public
 
 # Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown node:node .next
+RUN mkdir .next && chown node:node .next
 
 # Automatically leverage output traces to reduce image size
 COPY --from=builder --chown=node:node /app/.next/standalone ./
