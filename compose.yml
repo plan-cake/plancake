@@ -5,6 +5,12 @@ services:
       - redis_data:/data
     ports:
       - "127.0.0.1:6379:6379"
+    # Lets the backend wait until Redis is accepting connections, not just started
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   backend:
     image: ghcr.io/plan-cake/plancake-backend:${IMAGE_TAG:-latest}
@@ -28,7 +34,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
 
   frontend:
     image: ghcr.io/plan-cake/plancake-frontend:${IMAGE_TAG:-latest}
