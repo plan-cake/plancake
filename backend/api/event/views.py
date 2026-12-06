@@ -21,6 +21,7 @@ from api.decorators import (
     validate_output,
     validate_query_param_input,
 )
+from api.errors import InternalError
 from api.event.serializers import (
     EventCodeSerializer,
     EventCreateSerializer,
@@ -60,7 +61,6 @@ from api.utils import (
     check_rate_limit,
     event_lookup,
     format_event_info,
-    generic_error_response,
     get_weekday_date,
     live_update_channel,
     notify_live_update,
@@ -116,11 +116,7 @@ def create_date_event(request):
         url_code = custom_code
     else:
         # Generate a random code if not provided
-        try:
-            url_code = generate_code()
-        except Exception:
-            logger.critical("Failed to generate a unique URL code.")
-            return generic_error_response()
+        url_code = generate_code()
 
     check_rate_limit(request, ThrottleScopes.EVENT_CREATION)
 
@@ -180,11 +176,7 @@ def create_week_event(request):
         url_code = custom_code
     else:
         # Generate a random code if not provided
-        try:
-            url_code = generate_code()
-        except Exception:
-            logger.critical("Failed to generate a unique URL code.")
-            return generic_error_response()
+        url_code = generate_code()
 
     check_rate_limit(request, ThrottleScopes.EVENT_CREATION)
 
@@ -251,11 +243,7 @@ def create_calendar_event(request):
         url_code = custom_code
     else:
         # Generate a random code if not provided
-        try:
-            url_code = generate_code()
-        except Exception:
-            logger.critical("Failed to generate a unique URL code.")
-            return generic_error_response()
+        url_code = generate_code()
 
     check_rate_limit(request, ThrottleScopes.EVENT_CREATION)
 
@@ -341,7 +329,7 @@ def edit_date_event(request):
                 logger.critical(
                     f"Event {event.user_event_id} has no timeslots when editing date event."
                 )
-                return generic_error_response()
+                raise InternalError()
             # Convert it to local date for comparison
             existing_start_date = existing_start_date.astimezone(
                 ZoneInfo(event.time_zone)
@@ -521,7 +509,7 @@ def edit_calendar_event(request):
                 logger.critical(
                     f"Event {event.user_event_id} has no timeslots when editing calendar event."
                 )
-                return generic_error_response()
+                raise InternalError()
 
             # If the start date is after today, it cannot be moved to a date earlier than today.
             # If the start date is before today, it cannot be moved earlier at all.

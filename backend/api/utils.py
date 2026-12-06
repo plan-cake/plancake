@@ -14,10 +14,9 @@ from django.db.models import Prefetch, Q, prefetch_related_objects
 from ipware import get_client_ip
 from redis import Redis
 from rest_framework import serializers
-from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
-from api.errors import RateLimited, generic_error_body
+from api.errors import RateLimited
 from api.models import (
     EventCalendarTimeslot,
     EventDateTimeslot,
@@ -130,12 +129,6 @@ def delete_session_cookie(response, key):
     The domain needs to be specified to delete the right cookie.
     """
     response.delete_cookie(key, domain=COOKIE_DOMAIN)
-
-
-def generic_error_response():
-    """Deprecated: raise an exception instead. Kept until all callers are converted."""
-    body = generic_error_body()
-    return Response(body, status=body["status"])
 
 
 class MessageOutputSerializer(serializers.Serializer):

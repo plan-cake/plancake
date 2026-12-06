@@ -21,6 +21,7 @@ from api.decorators import (
     validate_json_input,
     validate_output,
 )
+from api.errors import InternalError
 from api.models import UserSession
 from api.settings import (
     ACCOUNT_COOKIE_NAME,
@@ -30,7 +31,6 @@ from api.settings import (
 from api.utils import (
     MessageOutputSerializer,
     delete_session_cookie,
-    generic_error_response,
     prune_account_sessions,
 )
 
@@ -132,7 +132,7 @@ def get_active_sessions(request):
         logger.error(
             f"No session matching session token for user, despite being authenticated: {user.id}."
         )
-        return generic_error_response()
+        raise InternalError()
 
     return Response(
         {"current_session": current_session, "other_sessions": other_sessions},

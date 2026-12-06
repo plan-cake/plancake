@@ -7,6 +7,7 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import ParseError
 from rest_framework.response import Response
 
+from api.errors import InternalError, ServiceUnavailable
 from api.settings import (
     CF_TURNSTILE_SECRET_KEY,
     CF_TURNSTILE_VERIFY_URL,
@@ -16,7 +17,6 @@ from api.utils import (
     authenticate,
     create_guest_session,
     finalize_auth_response,
-    generic_error_response,
     get_client_ip_address,
     get_metadata,
 )
@@ -287,7 +287,7 @@ def validate_output(serializer_class):
                         return response
                     else:
                         logger.error("Output validation failed: %s", serializer.errors)
-                        return generic_error_response()
+                        raise InternalError()
                 else:
                     validate_error_format(
                         response.data, get_metadata(wrapper).input_serializer_class
@@ -297,7 +297,7 @@ def validate_output(serializer_class):
                     return response
             else:
                 logger.critical("Response is not a valid Response object.")
-                return generic_error_response()
+                raise InternalError()
 
         get_metadata(wrapper).output_serializer_class = serializer_class
         return wrapper
@@ -357,7 +357,9 @@ def require_captcha(func):
                 )
         except Exception as e:
             logger.warning("CAPTCHA verification had a problem: %s", e)
-            return generic_error_response()
+            raise ServiceUnavailable(
+                "CAPTCHA verification is unavailable, try again later."
+            ) from e
 
         return func(request, *args, **kwargs)
 
