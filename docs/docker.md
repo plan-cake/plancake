@@ -1,10 +1,15 @@
-# Docker System Overview
+# Docker
 
-This document explains how Plancake's Docker setup is put together: the services, the images, the `make` workflow, and the CI pipelines that build and publish them.
+This guide has two parts:
 
-For quick-start commands, read alongside the [root README](../README.md).
+- **[Using Docker day to day](#using-docker-day-to-day)**: for everyone working on Plancake. How to start the app, which commands to use, and what to do when something goes wrong.
+- **[How it works](#how-it-works)**: for maintainers. How the images are built, published, versioned and cleaned up.
 
-## Architecture
+To test changes to the Docker setup itself, see [`testing-docker.md`](testing-docker.md).
+
+# Using Docker day to day
+
+## What runs
 
 ```
                 ┌────────────┐        ┌────────────┐
@@ -18,185 +23,244 @@ For quick-start commands, read alongside the [root README](../README.md).
                                       └────────────┘
 ```
 
-- **frontend** — Next.js dev server. Talks to the backend over the internal Docker network (`http://backend:8000`).
-- **backend** — Django served via Uvicorn. Talks to Redis for live updates and the Celery broker, and to whatever PostgreSQL database is configured in `backend/.env`.
-- **redis** — backs two things: the pub/sub channel used for live updates on the results page, and the Celery broker (`CELERY_BROKER_URL`).
+`make up` starts three containers:
 
-**Not included in the Compose stack:** PostgreSQL and Celery (worker/beat).
+- **frontend**: the Next.js dev server, at http://localhost:3000.
+- **backend**: the Django API, served by Uvicorn, at http://localhost:8000.
+- **redis**: used for live updates on the results page, and as Celery's message queue.
 
-- The database is expected to already exist — locally installed, or hosted (e.g. Supabase) — and is configured entirely through `backend/.env`. Containerizing it wasn't necessary since most contributors are already pointed at a hosted dev database.
-  - **Database installed on your machine:** set `DB_HOST=host.docker.internal`, not `localhost`. Inside the container, `localhost` is the container itself. Docker Desktop (macOS/Windows) provides `host.docker.internal`, and `compose.yml` maps it with `extra_hosts` so it also works on Linux. On Linux, PostgreSQL also has to accept connections from the Docker bridge network: add the bridge address (usually `172.17.0.1`) to `listen_addresses` and add a matching `pg_hba.conf` entry.
-- Celery only drives the `daily_duties` scheduled task (session/token/reset-code cleanup at midnight). It's not required for day-to-day feature work, so it's left out to keep the stack lighter. If you need it, run it natively alongside the containers (`backend/README.md` has the commands) — its broker URL already matches redis's Docker port (`redis://localhost:6379/0`), so it'll happily connect to the containerized Redis.
+Two things are **not** included:
+
+- **The database.** You need a PostgreSQL database already set up, either installed on your machine or hosted (e.g. Supabase). Point `backend/.env` at it.
+- **Celery** (background tasks). It only runs a nightly cleanup task, so you don't need it for normal work. If you do need it, run it outside Docker using the commands in [`backend/README.md`](../backend/README.md). It connects to the Redis container automatically.
+
+## First-time setup
+
+1. Copy `backend/.env.example` to `backend/.env`, and `frontend/.env.example` to `frontend/.env`. These are the same files the non-Docker setup uses.
+2. If your database is installed on your own machine, set `DB_HOST=host.docker.internal` in `backend/.env`. Don't use `localhost`: inside a container, `localhost` means the container itself. (Linux only: PostgreSQL must also accept connections from Docker. Add the Docker bridge address, usually `172.17.0.1`, to `listen_addresses` in `postgresql.conf`, and add a matching entry in `pg_hba.conf`.)
+3. Run `make up`.
+
+The first `make up` may take a few minutes. See [Troubleshooting](#troubleshooting) if it prints `denied`.
+
+## Commands
+
+Run `make help` to see these in your terminal.
+
+| Command               | What it does                                                                                          |
+| :-------------------- | :---------------------------------------------------------------------------------------------------- |
+| `make up`             | Downloads the images for this version and starts everything in the background                         |
+| `make build`          | Builds the images from your local files instead of downloading them, then starts them                 |
+| `make down`           | Stops and removes the containers                                                                      |
+| `make restart`        | Recreates the containers without rebuilding (use after changing a `.env` file)                        |
+| `make logs-api`       | Shows the backend logs as they happen (`Ctrl+C` to exit)                                              |
+| `make logs-web`       | Shows the frontend logs as they happen (`Ctrl+C` to exit)                                             |
+| `make url`            | Prints the local URL, and the network URL for testing on other devices                                |
+| `make shell-api`      | Opens a terminal inside the backend container (`exit` to leave)                                       |
+| `make shell-web`      | Opens a terminal inside the frontend container (`exit` to leave)                                      |
+| `make migrate [name]` | Applies Django migrations, or moves to a specific one (see [Switching versions](#switching-versions)) |
+| `make makemigrations` | Creates new Django migration files                                                                    |
+
+## When you need to restart or rebuild
+
+Your `backend/` and `frontend/` folders are shared with the containers (a "bind mount"). The containers see your files directly, so most changes apply as soon as you save.
+
+| You changed                                | What to run    | Why                                                             |
+| :----------------------------------------- | :------------- | :-------------------------------------------------------------- |
+| Source code                                | Nothing        | The frontend hot-reloads, and the backend auto-restarts         |
+| A `.env` file                              | `make restart` | Environment variables are only read when a container is created |
+| `package-lock.json` or `frontend/patches/` | `make restart` | The frontend reinstalls its packages once on startup            |
+| `requirements.txt`                         | `make restart` | The backend installs new packages on every startup              |
+| A migration file                           | `make migrate` | The backend also applies migrations on every startup            |
+| A `Dockerfile`                             | `make build`   | Only Dockerfile changes need a new image                        |
+
+The frontend's `node_modules` and `.next` folders are not shared. They live in Docker volumes (storage that Docker manages), because the container needs Linux versions of the packages, not your computer's. See [Named volumes](#named-volumes).
+
+## Switching versions
+
+`make up` downloads images tagged with a version (the "image tag"). The tag comes from the `version` field in `frontend/package.json`:
+
+- On a version branch (e.g. `v1.0.4`), `package.json` should say `1.0.4`, and `make up` downloads the `v1.0.4` images.
+- On `main`, `make up` downloads the `latest` images.
+
+When you start a new version branch, update the version in `frontend/package.json` and `package-lock.json` straight away. CI checks that they match the branch name.
+
+**Moving to an older version with fewer migrations:** undo the newer migrations first, while you're still on the newer branch, because the older branch doesn't have those migration files. For example, `make migrate 0027` rolls the database back to migration `0027`, then you can check out the older branch. (`make migrate zero` undoes all migrations.)
+
+## Troubleshooting
+
+**`make up` prints `error from registry: denied`.**
+This is a warning, not a failure. The images for this version haven't been published yet, so Docker builds them on your machine instead. That takes a few minutes the first time.
+
+**The `redis` container won't start ("port is already allocated" or "address already in use").**
+Redis is already running directly on your computer and using port 6379. Stop it, e.g. `brew services stop redis` on macOS, and run `make up` again.
+
+**Live updates don't work on my phone or another device.**
+This is a known limitation. Live updates connect to `localhost:8000`, which only works on the computer running Docker. Everything else works from the network URL that `make url` prints.
+
+**I want to start completely fresh.**
+`docker compose down -v` removes the containers and their volumes (the installed packages, the Next.js cache and Redis data). The next `make up` reinstalls everything.
+
+**Files created inside a container are owned by `root` (Linux only).**
+`make shell-api` and `make shell-web` run as root, so files you create in `/app` from there are owned by root. `make makemigrations` already runs as your user to avoid this. On macOS and Windows, Docker Desktop handles file ownership for you.
+
+# How it works
 
 ## Images
 
-Each service has a single `Dockerfile` with a stage per environment, so dev and prod share the same base and dependency layers and can't drift apart:
+Each service has one `Dockerfile` with a section ("stage") for each environment. Dev and prod share their first steps, so they can't drift apart.
 
-- **`dev`**: what Compose builds (`build.target: dev`) and what CI publishes for `make up`. Its `CMD` runs the service's `start.sh`.
-- **`prod`**: the production image. It's the last stage, so a plain `docker build` produces it.
+- **`dev`**: what `make up` and `make build` use, and what CI publishes. It runs the service's `start.sh` when the container starts.
+- **`prod`**: for production. It's the last stage, so a plain `docker build ./backend` (or `./frontend`) builds it. To build `dev` instead, use `docker build --target dev ./backend`.
 
-Build a specific stage with `docker build --target dev ./backend` (or `./frontend`).
-
-Base images are pinned to exact versions in the Dockerfiles (e.g. `python:3.13.x-slim`) so builds are reproducible. Dependabot keeps them patched (see [Dependabot](#dependabot)), so the Dockerfiles, not these docs, are the source of truth for the current versions.
+Base images (Python, Node) are pinned to exact versions in the Dockerfiles, so every build uses the same ones. Dependabot keeps them updated (see [Dependabot](#dependabot)).
 
 ### Backend (`backend/Dockerfile`)
 
-Based on Python 3.13 (Debian slim). The shared `base` stage installs `requirements.txt` before copying the code, so code changes don't invalidate the dependency layer.
+Python 3.13, on Debian slim.
 
-- **`dev`**: runs `backend/start.sh` (syncs dependencies, applies migrations, runs Uvicorn with `--reload`) as root, so `start.sh` can install new dependencies. Compose bind-mounts `./backend` over `/app` so code changes are picked up live.
-- **`prod`**: runs Uvicorn as a non-root user.
+- Python packages are installed before the code is copied in. Docker caches each step, so a code change doesn't reinstall the packages.
+- **`dev`** runs `backend/start.sh`, which installs any new packages, applies migrations, and starts Uvicorn with auto-reload. It runs as root so it can install packages.
+- **`prod`** runs Uvicorn as a non-root user.
 
 ### Frontend (`frontend/Dockerfile`)
 
-Based on Node 24 (Alpine), the active Node LTS, matching CI's `formatting.yml`.
+Node 24 (the current long-term support version), on Alpine. CI's `formatting.yml` uses the same version.
 
-- **`dev`**: installs dependencies and runs `frontend/start.sh`, which reinstalls `node_modules` only when `package-lock.json` or `patches/` has changed, then starts `npm run dev`. It uses `npm ci`, so the lockfile on your machine is never rewritten through the bind mount. To tell whether the lockfile changed, it stores a hash of the lockfile and patches in `node_modules/.lockfile-hash` inside the `node_modules` volume.
-- **`prod`**: multi-stage production build (`dependencies` → `builder` → `prod`). Uses Next.js's standalone output to keep the final image small, and runs as the built-in non-root `node` user. `NEXT_PUBLIC_*` values are passed in as build args, since they're inlined into the client bundle at build time.
+- **`dependencies`** stage (shared by `dev` and `prod`): runs `npm ci`. npm's download cache is kept outside the image (a BuildKit cache mount), which keeps the image smaller and makes local rebuilds faster.
+- **`dev`** runs `frontend/start.sh`, which:
+  - reinstalls packages only if `package-lock.json` or `frontend/patches/` changed since the last install. It saves a fingerprint (hash) of those files in `node_modules/.lockfile-hash` to tell.
+  - uses `npm ci`, which never edits `package-lock.json`, so your copy of the lockfile is never changed by the container.
+  - then starts `npm run dev`.
+- **`prod`** builds the app with Next.js's "standalone" output, which keeps only the files the server needs, and runs as the non-root `node` user. `NEXT_PUBLIC_*` variables must be passed as build arguments, because Next.js bakes them into the browser code at build time.
 
 ### `.dockerignore`
 
-Both `backend/` and `frontend/` have a `.dockerignore` to keep build contexts small — excluding things like `node_modules`, `.next`, virtualenvs, `__pycache__`, logs, and env files. Worth checking when adding new local-only directories so they don't bloat build context/image size.
+Each service has a `.dockerignore`, listing files that should never be copied into an image: `node_modules`, `.next`, virtual environments, `__pycache__`, logs, `.env` files and so on. Add new local-only folders to it.
 
-Patterns are matched from the root of the build context, so a pattern like `.DS_Store` only excludes the file at the top level. Prefix it with `**/` (e.g. `**/.DS_Store`) to exclude it in every subdirectory too.
+Patterns only match at the top level by default. `.DS_Store` excludes only `./.DS_Store`; use `**/.DS_Store` to exclude it in every folder.
 
 ## `compose.yml`
 
-- Both `backend` and `frontend` declare an `image:` (pointed at the registry) **and** a `build:` context. This means:
-  - `docker compose pull` / `make up` pulls the pre-built image for the given `IMAGE_TAG`.
-  - `docker compose up --build` / `make build` builds locally from source instead, ignoring the registry. Docker's layer cache is still used, so only the steps your changes affect are rerun.
-- `redis` has a healthcheck (`redis-cli ping`), and `backend` waits for it to pass before starting, so the backend never starts before Redis accepts connections.
-- `env_file` pulls in `backend/.env` and `frontend/.env` — the same files used for native setup.
-- A few environment variables are set directly in the compose file rather than `.env`, because they depend on the container network rather than the developer's machine (e.g. `INTERNAL_API_URL=http://backend:8000`, `CELERY_BROKER_URL`, `LIVE_UPDATES_URL`).
+- **Download or build.** `backend` and `frontend` each list both an `image:` (where to download from) and a `build:` section (how to build locally). `make up` tries to download. If the image isn't published or isn't public, the registry answers `denied` and Compose builds it locally instead. `make build` always builds locally. Docker reuses cached steps, so only the steps your changes affect are rerun.
+- **Startup order.** `redis` has a healthcheck (`redis-cli ping`). `backend` waits until it passes, so the backend never starts before Redis is ready.
+- **Redis port.** Redis is also available on `127.0.0.1:6379` (your machine only), so a Celery worker running outside Docker can use it.
+- **Source code.** `./backend` and `./frontend` are mounted over `/app` in their containers. The Dockerfiles also copy the code into the image, but that copy is only used when an image runs without Compose.
+- **Environment variables.** `env_file` loads `backend/.env` and `frontend/.env`. Variables that depend on Docker's internal network are set in `compose.yml` itself: `INTERNAL_API_URL=http://backend:8000`, `CELERY_BROKER_URL` and `LIVE_UPDATES_URL`.
+- **Database on your machine.** `extra_hosts` makes `host.docker.internal` work on Linux too. Docker Desktop already provides it on macOS and Windows.
 
-### Named Volumes
+### Named volumes
 
-Three named volumes are declared: `redis_data`, `node_modules`, and `next_cache`. They persist state across `make down`/`make up` cycles so you're not reinstalling `node_modules` or losing Redis data every restart, and so dangling anonymous volumes don't build up on your machine every time `make down` runs.
+A volume is storage that Docker manages, separate from your project folder. Compose declares three named volumes:
 
-If you ever need to wipe all data and start fresh, remove the volumes with:
+| Volume         | Holds                                              |
+| :------------- | :------------------------------------------------- |
+| `node_modules` | The frontend's installed packages (Linux versions) |
+| `next_cache`   | The frontend's `.next` build cache                 |
+| `redis_data`   | Redis's data                                       |
+
+They're named, rather than left for Docker to create anonymously, for two reasons:
+
+- **They survive `make down` and `make up`.** You don't reinstall `node_modules`, rebuild the Next.js cache or lose Redis data every time you restart.
+- **They don't pile up.** Docker creates a new anonymous volume each time a container is recreated, and the old ones are left behind, taking up disk space. A named volume is reused instead.
+
+To wipe them and start fresh, run `docker compose down -v`. The next `make up` reinstalls everything.
+
+## Versions and releases
+
+`frontend/package.json`'s `version` is the single source of truth for the app version. Version branches are named after it (`v1.0.4` has version `1.0.4`), and both `make up` and CI read it.
+
+The rules:
+
+1. **A version branch must match `package.json`.** Otherwise CI would publish images under the wrong version.
+2. **Released versions are frozen.** A version is released once it's merged into `main`. After that, put fixes on a new version branch (e.g. `v1.0.5`), never the released one.
+3. **Only version branches can merge into `main`,** and only with a version newer than `main`'s.
+
+Two workflows enforce these rules. They share the same checks, in [`.github/actions/check-version`](../.github/actions/check-version/action.yml):
+
+- **`merge-protect.yml`** runs on pull requests and fails PRs that break the rules. To actually block merging, `check_branch` must be a required status check in the branch protection rules for `main` and `v*.*.*`. A PR's check only re-runs when the PR changes, so a PR that passed before its target version was released can still show green.
+- **`publish-images.yml`** refuses to publish from a branch that breaks the rules, so a released image can't be overwritten even if such a PR is merged.
+
+You can run the checks locally from the repo root:
 
 ```bash
-docker compose down -v
+.github/actions/check-version/check-version.sh matches v1.0.4     # does package.json say 1.0.4?
+.github/actions/check-version/check-version.sh unreleased v1.0.4  # is v1.0.4 still unreleased?
 ```
 
-## `Makefile`
+## Publishing images (`publish-images.yml`)
 
-The `Makefile` wraps the common Compose commands so contributors don't need to remember Compose flags or env vars. Run `make help` to see the full list. A few worth calling out:
+Runs on every push to `main` or a version branch, and publishes the `dev` images to GitHub's container registry (GHCR) at `ghcr.io/plan-cake/plancake-backend` and `plancake-frontend`. The `prod` stages aren't built or published by CI yet.
 
-- `make up` vs `make build` — `up` pulls published images (fast, no local build); `build` builds from your working tree (needed if you've changed a Dockerfile or want to test uncommitted backend/frontend changes without publishing). If the image for your tag isn't published yet (e.g. a brand-new version branch that hasn't been pushed), `make up` falls back to building it locally.
-- `IMAGE_TAG` — determines which image tag is pulled/built. On `main`, it's `latest`. On any other branch, it's derived from `frontend/package.json`'s version as `v<version>`. **This means `package.json`'s version must be kept up to date with whichever release image you want to pull** — bump it when starting work toward a new version, not just when publishing. CI enforces this on version branches (see [`publish-images.yml`](#publish-imagesyml)).
-- `make migrate <migration>` — migrates the `api` app to a specific migration, e.g. `make migrate 0027` runs `python manage.py migrate api 0027`, and `make migrate zero` unapplies everything. Use this to unapply migrations before switching to an older version. Run it **before** checking out the older branch, because the older code doesn't have the newer migration files. Plain `make migrate` applies all migrations. (The backend container also runs `migrate` on every start.)
-- `make makemigrations` — runs as your host user (`id -u`:`id -g`), so on Linux the new migration files in your repo aren't owned by root. On Docker Desktop (macOS/Windows), file ownership is mapped to your user automatically.
-- `make shell-api` / `make shell-web` — open a shell in the running container for one-off debugging (`python manage.py shell`, inspecting `node_modules`, etc.) without needing to rebuild. These run as root, so on Linux any files you create in `/app` from these shells will be root-owned.
+| Push to                   | Tags published                   |
+| :------------------------ | :------------------------------- |
+| Version branch (`vX.Y.Z`) | `vX.Y.Z`                         |
+| `main` (a release)        | `vX.Y.Z`, `vX.Y`, `vX`, `latest` |
 
-This is the full list current supported commands:
+`vX.Y`, `vX` and `latest` only move on release, so they always point at released code.
 
-| Task              | Command               | Description                                                                   |
-| :---------------- | :-------------------- | :---------------------------------------------------------------------------- |
-| Start/Resume      | `make up`             | Pulls the latest images and starts the containers in the background           |
-| Full Rebuild      | `make build`          | Rebuilds images from source (bypasses the registry) and starts the containers |
-| Stop              | `make down`           | Stops and removes containers and networks                                     |
-| Restart           | `make restart`        | Recreates containers without rebuilding images (applies `.env` changes)       |
-| Backend Logs      | `make logs-api`       | Streams the backend Django logs                                               |
-| Frontend Logs     | `make logs-web`       | Streams the frontend Next.js logs                                             |
-| URLs              | `make url`            | Displays local and network URLs                                               |
-| API Shell         | `make shell-api`      | Opens a shell in the backend container                                        |
-| Frontend Shell    | `make shell-web`      | Opens a shell in the frontend container                                       |
-| Run Migrations    | `make migrate [name]` | Runs Django migrations, or migrates `api` to `name` (e.g. `make migrate 0027`) |
-| Create Migrations | `make makemigrations` | Generates new Django migrations inside the running container                  |
+Each image is built for both Intel/AMD (`linux/amd64`) and ARM (`linux/arm64`, e.g. Apple Silicon) computers, following [Docker's recommended setup](https://docs.docker.com/build/ci/github-actions/multi-platform/#distribute-build-across-multiple-runners):
 
-## CI/CD Workflows
+1. **`version`** runs the version checks and works out the tags.
+2. **`build`** builds each image on a GitHub runner of the matching chip type (4 jobs in parallel), which is much faster than emulating ARM. Each job uploads its image without a tag.
+3. **`merge`** combines the two builds of each image into one multi-platform image and adds the tags.
 
-### `publish-images.yml`
+Builds are cached per branch, and a branch's first build falls back to `main`'s cache.
 
-Runs on every push to `main` or a version branch (`v*.*.*`), and publishes multi-platform (`linux/amd64`, `linux/arm64`) images to GHCR. It follows Docker's recommended pattern for [distributing multi-platform builds across runners](https://docs.docker.com/build/ci/github-actions/multi-platform/#distribute-build-across-multiple-runners):
+Security: the workflow can only read the repository by default. Only the `build` and `merge` jobs can write to the registry. Every workflow also sets `persist-credentials: false` on checkout, so the access token isn't left on disk for later steps.
 
-1. **`version`**: runs the version checks (below) and works out the tags, once.
-2. **`build`**: builds each image for each platform as 4 parallel jobs, each on a **native** runner for its platform (`ubuntu-24.04` / `ubuntu-24.04-arm`) instead of emulating arm64 with QEMU. Each pushes its image by digest, untagged.
-3. **`merge`**: for each image, combines the two platform digests into one multi-platform image and applies the tags.
+To re-publish without a new commit, open the Actions tab, select **Build and Publish Docker Images**, and click **Run workflow** on the branch.
 
-Each image/platform pair has its own GitHub Actions cache, falling back to `main`'s cache on a branch's first build.
+## Registry clean-up (`clean-up.yml`)
 
-- The published images are the `dev` stages, because they're what `make up` pulls for local development. The `prod` stages aren't built in CI yet.
-- The version comes from `frontend/package.json`, the same source `make up` uses. On a version branch, the workflow fails without publishing if:
-  - the branch name doesn't match it (e.g. pushing to `v1.1.0` while `package.json` still says `1.0.2`), so a branch can never overwrite another version's tag, or
-  - that version has already been released (it's less than or equal to `main`'s version), so a released tag can't be overwritten after the fact.
-- Tags (via `docker/metadata-action`):
+Runs weekly (Sunday 00:00 UTC) and can also be run by hand. It deletes **untagged** images older than a week. Tagged images are kept forever, so every release stays available, e.g. to reproduce an old bug.
 
-  | Push to                    | Tags                                  |
-  | :------------------------- | :------------------------------------ |
-  | Version branch (`vX.Y.Z`)  | `vX.Y.Z`                              |
-  | `main` (release)           | `vX.Y.Z`, `vX.Y`, `vX`, `latest`      |
+How builds become untagged:
 
-  The minor and major tags (`vX.Y`, `vX`) only move on release, so they always point at a released image rather than in-progress work on a version branch.
+- Each push to a version branch moves its `vX.Y.Z` tag to the new build. The previous build loses its tag.
+- When a version is released, `main`'s build takes over the `vX.Y.Z` tag, so the version branch's last build loses it.
 
-### `clean-up.yml`
+So what stays is one image per release, plus one per version branch still in progress. A version branch that is abandoned without merging keeps its tag; delete that by hand in the package settings.
 
-This cleaning job runs weekly every Sunday night and also can be manually enabled. It uses `snok/container-retention-policy` to delete **untagged** images older than a week from GHCR. Every tagged image is kept, so the registry doubles as a version history you can pull from (e.g. to reproduce a bug on an old release).
+Setup requirements, in each package's settings on GitHub:
 
-Because tags move to the newest build on every push, the only builds that stay tagged are the ones released through `main`, plus the in-progress version branches:
+- **Manage Actions access:** give the repository the **Admin** role, or the clean-up job can't delete anything.
+- **Visibility: public.** Public packages are stored for free, and contributors can download them without logging in. With private packages, every `make up` gets `denied` and builds locally.
 
-- Each push to a version branch moves its `vX.Y.Z` tag to the new build, and the previous build becomes untagged.
-- When the version branch merges, the push to `main` moves `vX.Y.Z`, `vX.Y`, `vX` and `latest` onto the `main` build. The version branch's last build becomes untagged.
-- Untagged builds are deleted by this job after a week.
+## Dependabot
 
-Things to know:
+`.github/dependabot.yml` opens weekly update PRs for:
 
-- **Released versions are frozen.** Once a version is on `main`, put follow-up fixes on a new version branch (e.g. `v1.0.3`), not the old one. `publish-images.yml` enforces this: a version branch whose version is less than or equal to `main`'s `package.json` version fails instead of publishing, so it can't move a released `vX.Y.Z` tag onto a build that never went through `main`.
-- **Abandoned version branches keep their tag.** If a version branch is dropped without ever merging, delete its tag manually in the package settings.
-- v3.1.0 automatically protects the per-platform children of kept multi-arch images, so deleting untagged versions doesn't break tagged ones.
-- The repository must have the **Admin** role in each package's settings (Package settings → Manage Actions access), or the `GITHUB_TOKEN` can't delete anything.
-- Keeping every release is only cheap if the packages are **public** (free storage, and contributors can pull without `docker login`). Private package storage counts against the org's plan.
+| What                                  | How it's grouped                                                |
+| :------------------------------------ | :-------------------------------------------------------------- |
+| GitHub Actions used by the workflows  | One PR                                                          |
+| Base images in the Dockerfiles        | One PR                                                          |
+| Redis in `compose.yml`                | One PR                                                          |
+| Frontend packages (`package.json`)    | Minor and patch updates in one PR; each major update separately |
+| Backend packages (`requirements.txt`) | Same as frontend                                                |
 
-### `merge-protect.yml`
+Some upgrades are left to be done by hand on purpose:
 
-Not Docker-specific, but lives with these workflows. It keeps `main` (and therefore the `latest` tag published by `publish-images.yml`) in sync with an actual release version, and keeps released versions frozen:
+- **Node major versions** (Dependabot can't tell long-term support versions apart), and with them **`@types/node`** major versions.
+- **Python minor versions** (3.13 → 3.14 can break things like a major version would).
+- **Redis major versions.**
+- **`vaul`**, which has a patch in `frontend/patches/` that only works on the exact version it was written for. Update the package and its patch together.
 
-- **PRs into `main`** must come from a version branch (`vX.Y.Z`) whose name matches `frontend/package.json`'s version, and that version must be newer than `main`'s (a release is always a new version).
-- **PRs into a version branch** fail if that version has already been released (it's less than or equal to `main`'s version). Put follow-up changes on a new version branch instead.
+When you upgrade Node or Python, also update the version mentioned in this guide and, for Node, in `formatting.yml`.
 
-The version checks live in a local composite action, [`.github/actions/check-version`](../.github/actions/check-version/action.yml), shared with `publish-images.yml`. Its script can also be run locally from the repo root, e.g. `.github/actions/check-version/check-version.sh unreleased v1.0.2`.
+### Merging a Dependabot PR
 
-For these checks to actually block merging, `check_branch` must be a **required status check** in the branch protection rules or rulesets for `main` and the version branches (`v*.*.*`). An open PR's check only re-runs when the PR changes, so a PR that passed before its target version was released can still show green. If it's merged anyway, `publish-images.yml` still refuses to publish from the released branch.
+Dependabot always opens PRs against `main`, which `merge-protect.yml` rejects, because changes only reach `main` through a release. For each Dependabot PR:
 
-### Dependabot
+1. Click **Edit** next to the PR title, and change the base branch from `main` to the current version branch (e.g. `v1.0.4`).
+2. The checks re-run automatically. Merge once they pass.
 
-`.github/dependabot.yml` opens weekly PRs for:
+The update then reaches `main` with the next release. (Dependabot's `target-branch` setting can't do this for you: Dependabot only reads its config from `main`, so changing the target for each new version branch would itself need a release.)
 
-- **GitHub Actions**: the pinned action SHAs in the workflows, grouped into one PR.
-- **Base images** in `backend/Dockerfile` and `frontend/Dockerfile`, grouped into one PR.
-- **Compose images** in `compose.yml` (Redis).
-- **Frontend packages** (`frontend/package.json` and `package-lock.json`): minor and patch updates grouped into one PR, and a separate PR for each major update, since those can need code changes.
-- **Backend packages** (`backend/requirements.txt`): grouped the same way.
+## Known gaps
 
-Runtime upgrades are done by hand on purpose, so Dependabot ignores:
+- **No Celery in Compose.** The nightly cleanup task only runs if you start Celery yourself.
+- **No database in Compose.** A PostgreSQL database must already exist.
+- **CI doesn't build the `prod` images.** A change that only breaks the production build isn't caught. Check with `docker build ./frontend` and `docker build ./backend` before relying on them.
+- **Live updates don't work from other devices.** The browser connects to live updates at `NEXT_PUBLIC_API_URL` (`http://localhost:8000`) directly, instead of through the frontend's `/api` route, and the backend only listens on your machine.
 
-- Node major versions: only even-numbered majors are LTS, and Dependabot can't tell them apart. `@types/node` majors are ignored too, since they should match the Node version.
-- Python minor versions: 3.13 → 3.14 is effectively a major upgrade.
-- Redis major versions.
-
-When you upgrade one of these, update the matching version in the docs and in `formatting.yml` (Node).
-
-Dependabot also ignores `vaul` entirely. It's patched with `patch-package` (`frontend/patches/`), and a patch only applies to the exact version it was made for, so update the package and regenerate the patch together by hand.
-
-Merging a frontend package update changes `package-lock.json`, so the frontend container runs `npm ci` once on its next start (see [Frontend](#frontend-frontenddockerfile)).
-
-#### Retarget Dependabot PRs to the current version branch
-
-Dependabot opens its PRs against `main`, and `merge-protect.yml` fails any PR into `main` that doesn't come from a version branch. That's intended: merging into `main` re-publishes the released `vX.Y.Z` and `latest` tags, so updates have to go out with a release like any other change.
-
-For each Dependabot PR:
-
-1. On the PR, click **Edit** next to the title and change the base branch from `main` to the current version branch (e.g. `v1.0.4`).
-2. `merge-protect.yml` re-runs automatically when the base changes. Merge once the checks pass.
-
-The update then reaches `main` through the next release PR. Don't exempt Dependabot from `merge-protect.yml` or merge its PRs into `main` directly.
-
-`target-branch` in `dependabot.yml` can't do this automatically: Dependabot reads its config from `main` only, so pointing it at each new version branch would itself need a release.
-
-## Known Gaps / Follow-ups
-
-- No Celery worker/beat service in Compose — daily cleanup task won't run unless started natively.
-- No PostgreSQL service in Compose — a database must already exist and be reachable from `backend/.env`.
-- CI doesn't build the `prod` stages, so a change that breaks only the production build (e.g. a file the build needs being excluded by `.dockerignore`) isn't caught. Test it locally with `docker build ./frontend` before relying on it.
-
-These aren't blockers for local development, but should be resolved before treating the published images as production-ready.
+None of these block local development, but they should be fixed before using these images in production.

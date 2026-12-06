@@ -24,22 +24,25 @@ plancake/
 
 ## Getting Started
 
-This project can be run either natively or via Docker. Docker is the fastest way to get a consistent environment running locally; native setup is useful if you need finer-grained control over each service (e.g. running Celery, debugging with your IDE's native tooling).
+You can run the project with Docker or natively (installing everything on your machine yourself):
+
+- **Docker** is the quickest way to get started, and everyone gets the same environment.
+- **Native setup** gives you more control, e.g. for running Celery or using your editor's debugger.
 
 ### Prerequisites
 
-- [Docker](https://www.docker.com/) and Docker Compose (for the Docker setup)
-- Node.js and Python (for native setup — see the linked READMEs below for versions)
-- A PostgreSQL database (local, or a hosted option like [Supabase](https://supabase.com))
+- A PostgreSQL database, either installed on your machine or hosted (e.g. [Supabase](https://supabase.com), which has a free tier)
+- **For Docker:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Compose on Linux), and `make`, which macOS and Linux already have
+- **For native setup:** Node.js 24 and Python 3.13, plus Redis (see the [Backend Setup](backend/README.md))
 
 ### `.env` Files
 
-Copy the contents of the respective `.env.example` files in each folder into its own `.env`:
+Copy each folder's `.env.example` to a new `.env` file in the same folder, and fill in the values:
 
 - [`backend/.env.example`](backend/.env.example) → `backend/.env`
 - [`frontend/.env.example`](frontend/.env.example) → `frontend/.env`
 
-The same `.env` setup is used both natively and in Docker. For more details about the database connection, see the [Backend Setup](backend/README.md) guide.
+Docker and native setup use the same `.env` files. One difference: with Docker, if your database runs on your own machine, set `DB_HOST=host.docker.internal` instead of `localhost`. See the [Backend Setup](backend/README.md#env-file) for what each variable is for.
 
 ### Native Setup
 
@@ -50,17 +53,17 @@ For native setup, follow the setup instructions in these READMEs:
 
 ### Docker Setup
 
-The project uses Docker Compose alongside a set of `make` commands that wrap common workflows. The Compose stack includes:
+Docker runs the app in three containers, which you control with a few `make` commands:
 
-| Service    | Description                                                |
-| :--------- | :--------------------------------------------------------- |
-| `frontend` | Next.js dev server, hot-reloaded via a bind mount          |
-| `backend`  | Django API server (Uvicorn), hot-reloaded via a bind mount |
-| `redis`    | Backs live updates (pub/sub) and the Celery broker         |
+| Container  | What it runs                                                               |
+| :--------- | :------------------------------------------------------------------------- |
+| `frontend` | The Next.js dev server. Reloads automatically when you change the code.    |
+| `backend`  | The Django API (Uvicorn). Restarts automatically when you change the code. |
+| `redis`    | Redis, for live updates and Celery                                         |
 
-> **Note:** PostgreSQL and Celery (worker/beat) are not included in the Compose stack. The backend connects to whatever database you configure in `backend/.env` (local or hosted), and scheduled background tasks (e.g. expired session cleanup) won't run unless you start Celery separately — see the [Backend Setup](backend/README.md) guide.
+> **Note:** The database and Celery are not included. The backend uses the database set in `backend/.env`. Celery only runs a nightly cleanup task, so you don't need it for normal work; to run it, see the [Backend Setup](backend/README.md#automated-tasks-optional). If Redis is already running on your machine, stop it first, because the `redis` container uses the same port (6379).
 
-For a deeper look at how the Docker setup works — architecture, images, CI/CD, and known gaps — see [`docs/docker.md`](docs/docker.md).
+For the full guide, including troubleshooting and how the images are built and published, see [`docs/docker.md`](docs/docker.md).
 
 #### Quick Start
 
@@ -68,7 +71,7 @@ For a deeper look at how the Docker setup works — architecture, images, CI/CD,
 make up
 ```
 
-This pulls the latest published images and starts the stack in the background. Once it's running:
+This pulls the published images for the version in `frontend/package.json` and starts the stack in the background. If that version hasn't been published yet, the pull prints a `denied` warning and the images are built locally instead, which takes a few minutes the first time. Once it's running:
 
 - Local: http://localhost:3000
 - Network: printed to the terminal, for testing on other devices on your network
@@ -77,15 +80,15 @@ This pulls the latest published images and starts the stack in the background. O
 
 The most commonly used commands:
 
-| Task         | Command        | Description                                                                   |
-| :----------- | :------------- | :---------------------------------------------------------------------------- |
-| Start/Resume | `make up`      | Pulls the latest images and starts the containers in the background           |
-| Full Rebuild | `make build`   | Rebuilds images from source (bypasses the registry) and starts the containers |
-| Stop         | `make down`    | Stops and removes containers and networks                                     |
-| Restart      | `make restart` | Recreates containers without rebuilding images (applies `.env` changes)       |
+| Task         | Command        | Description                                                                    |
+| :----------- | :------------- | :----------------------------------------------------------------------------- |
+| Start/Resume | `make up`      | Pulls the images for this version and starts the containers in the background  |
+| Rebuild      | `make build`   | Rebuilds images from your working tree (bypasses the registry) and starts them |
+| Stop         | `make down`    | Stops and removes containers and networks                                      |
+| Restart      | `make restart` | Recreates containers without rebuilding images (applies `.env` changes)        |
 
-See [`docs/docker.md`](docs/docker.md#makefile) for the full command list (logs, shells, migrations, and more) and run `make help` at any time to see it from the terminal.
+Run `make help` to see every command, or see the [full list](docs/docker.md#commands).
 
-_(To exit log streams, press `Ctrl+C`. To exit shell sessions, type `exit` or press `Ctrl+D`.)_
+Code changes show up immediately, without rebuilding. Run `make restart` after changing a `.env` file or dependencies, and `make build` only after changing a Dockerfile. See [when you need to restart or rebuild](docs/docker.md#when-you-need-to-restart-or-rebuild).
 
-Named volumes are used to persist data like `node_modules` and the Redis cache across restarts — see [`docs/docker.md`](docs/docker.md#named-volumes) for details on wiping them.
+If something goes wrong, check [Troubleshooting](docs/docker.md#troubleshooting).

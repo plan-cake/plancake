@@ -14,23 +14,20 @@ Plancake is a meeting scheduling tool that helps users coordinate availability a
 
 **Core Framework:**
 
-- [Next.js 15.3.1](https://nextjs.org/) - React framework with App Router
+- [Next.js 15](https://nextjs.org/) - React framework with App Router
 - [React 19](https://react.dev/) - UI library
 - [TypeScript 5](https://www.typescriptlang.org/) - Type safety
 
 **Styling:**
 
-- [Tailwind CSS 4.1.4](https://tailwindcss.com/) - Utility-first CSS framework
+- [Tailwind CSS 4](https://tailwindcss.com/) - Utility-first CSS framework
 - [Tailwind Merge](https://github.com/dcastil/tailwind-merge) - Conditional class merging
 - [clsx](https://github.com/lukeed/clsx) - Utility for constructing className strings
 
 **UI Components:**
 
-- [Radix UI](https://www.radix-ui.com/) - Accessible component primitives
-  - Dialog
-  - Popover
-  - Select
-  - Icons
+- [Radix UI](https://www.radix-ui.com/) - Accessible component primitives (popovers, selects, tooltips, toasts, and more)
+- [Lucide](https://lucide.dev/) - Icons
 - [Framer Motion](https://www.framer.com/motion/) - Animation library
 - [Vaul](https://vaul.emilkowal.ski/) - Drawer component
 - [next-themes](https://github.com/pacocoursey/next-themes) - Dark mode support
@@ -43,22 +40,22 @@ Plancake is a meeting scheduling tool that helps users coordinate availability a
 **Development Tools:**
 
 - [ESLint 9](https://eslint.org/) - Code linting
-- [Prettier 3.5.3](https://prettier.io/) - Code formatting
+- [Prettier 3](https://prettier.io/) - Code formatting
 - [Turbopack](https://turbo.build/pack) - Fast bundler (dev mode)
-
-### `.env` Setup
-
-Create a file called `.env` in the root directory, copying the contents of `example.env`.
-
-Replace all values in the file with the relevant information.
 
 ## Local Development Setup
 
+> **Using Docker?** You only need the [`.env` Setup](#env-setup) step below. Docker installs the packages and runs the dev server for you. See the [root README](../README.md#docker-setup).
+
 ### Prerequisites
 
-- **Node.js** 20+ (LTS recommended)
-- **npm** 10+ or compatible package manager
-- **Git** for version control
+- **Node.js** 24 (the current LTS version, also used by Docker and CI)
+- **npm** (comes with Node.js)
+- The [backend](../backend/README.md) running on `http://localhost:8000`
+
+### `.env` Setup
+
+Copy `.env.example` to a new file called `.env` in this `frontend/` folder, and fill in the values. The comments in `.env.example` explain each one, and most can stay as they are for development.
 
 ### Installation Steps
 
@@ -68,11 +65,7 @@ Replace all values in the file with the relevant information.
    npm install
    ```
 
-   This will install all dependencies listed in [package.json](package.json), including:
-   - Next.js 15.3.1 with React 19
-   - Tailwind CSS 4.1.4
-   - Radix UI components
-   - TypeScript and type definitions
+   This installs everything listed in [package.json](package.json), then applies the fixes in `patches/` to installed packages (via `patch-package`).
 
 2. **Run the development server**
 
