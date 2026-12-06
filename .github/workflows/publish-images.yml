@@ -78,7 +78,8 @@ jobs:
             exit 1
           fi
 
-          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          # The patch number isn't needed, since only the minor and major tags are derived
+          IFS=. read -r MAJOR MINOR _ <<< "$VERSION"
           {
             echo "version=$VERSION"
             echo "minor=$MAJOR.$MINOR"
@@ -205,7 +206,11 @@ jobs:
 
       - name: Create multi-platform image and push tags
         working-directory: ${{ runner.temp }}/digests
+        # The $(...) results are deliberately unquoted: each expands to several arguments
+        # ("-t tag1 -t tag2 ..." and one image per digest). Neither ever contains spaces.
+        # This is the command from Docker's multi-platform docs.
         run: |
+          # shellcheck disable=SC2046
           docker buildx imagetools create \
             $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf "$REGISTRY_IMAGE@sha256:%s " *)

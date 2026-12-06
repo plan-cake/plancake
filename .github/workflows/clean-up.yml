@@ -2,8 +2,15 @@ name: Weekly Image Cleanup
 
 on:
   schedule:
-    - cron: "0 0 * * 0" # run every sunday at midnight
+    - cron: "0 0 * * 0" # run every sunday at midnight (UTC)
+  # Manual runs only log what would be deleted, unless "Dry run" is unchecked. The
+  # scheduled run always deletes.
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Dry run: only log what would be deleted"
+        type: boolean
+        default: true
 
 # don't cancel in-progress runs, since this is a weekly cleanup job
 concurrency:
@@ -40,4 +47,5 @@ jobs:
           tag-selection: untagged
           cut-off: 1w
           timestamp-to-use: updated_at
-          dry-run: false
+          # inputs.dry-run is empty for scheduled runs, so they always delete
+          dry-run: ${{ inputs.dry-run == true }}

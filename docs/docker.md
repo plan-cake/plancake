@@ -212,7 +212,7 @@ To re-publish without a new commit, open the Actions tab, select **Build and Pub
 
 ## Registry clean-up (`clean-up.yml`)
 
-Runs weekly (Sunday 00:00 UTC) and can also be run by hand. It deletes **untagged** images older than a week. Tagged images are kept forever, so every release stays available, e.g. to reproduce an old bug.
+Runs weekly (Sunday 00:00 UTC) and can also be run by hand. Manual runs are dry runs by default: they only log what would be deleted, unless you uncheck **Dry run**. It deletes **untagged** images older than a week. Tagged images are kept forever, so every release stays available, e.g. to reproduce an old bug.
 
 How builds become untagged:
 

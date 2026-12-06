@@ -50,7 +50,7 @@ CI doesn't build the `prod` stages. If you change something that affects them, b
 ## 4. The workflows (needs GitHub)
 
 - **`publish-images.yml`** pushes to the real registry on every push to `main` or a version branch. There's no dry-run mode. To re-run it without a new commit, use **Run workflow** on the Actions tab and pick the branch; the version checks still apply, so it refuses to publish from any branch other than `main` or a matching, unreleased version branch.
-- **`clean-up.yml`** deletes untagged images. Run it manually with `dry-run: true` first. It logs what it would delete without deleting anything.
+- **`clean-up.yml`** deletes untagged images. Manual runs (**Run workflow** on the Actions tab) are dry runs by default: they only log what would be deleted. Uncheck **Dry run** to actually delete. The weekly scheduled run always deletes, and only runs from `main`.
 - **`merge-protect.yml`** only runs on pull requests. The easiest way to test the version gating is with throwaway PRs in a personal fork. The version checks can also be run locally, e.g. `.github/actions/check-version/check-version.sh unreleased v1.0.4`.
 
 A separate sandbox org isn't needed for day-to-day changes. It's only worth setting up if you need to iterate on `publish-images.yml` itself without touching the real tags.
