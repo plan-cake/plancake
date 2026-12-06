@@ -1,21 +1,65 @@
 name: "Merge Protect"
 permissions:
   contents: read
-  pull-requests: write
 
 on:
   pull_request:
     # Having edited here updates the check when changing the base branch
     types: [synchronize, opened, reopened, edited]
 
+env:
+  HEAD_REF: ${{ github.head_ref }}
+
+# The version checks live in the check-version composite action
+# (.github/actions/check-version), shared with publish-images.yml.
 jobs:
   check_branch:
     runs-on: ubuntu-latest
     steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the token in .git/config for later steps
+          persist-credentials: false
+
+      # --- PRs into main (releases) ---
       - name: Check branch
         if: github.base_ref == 'main'
         run: |
-          if [[ ! "${{ github.head_ref }}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Error: You can only merge to main from version branches (e.g. v1.2.3)."
+          # Dependabot always opens its PRs against main. They're meant to ship with the
+          # next release, like any other change (see docs/docker.md#dependabot).
+          if [[ "$HEAD_REF" == dependabot/* ]]; then
+            echo "::error::Dependabot PRs can't merge into main directly. Change this PR's base branch to the current version branch (Edit next to the PR title). This check re-runs automatically."
             exit 1
           fi
+
+          if [[ ! "$HEAD_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::You can only merge to main from version branches (e.g. v1.2.3)."
+            exit 1
+          fi
+
+      - name: Check package version
+        if: github.base_ref == 'main'
+        uses: ./.github/actions/check-version
+        with:
+          check: matches
+          branch: ${{ github.head_ref }}
+
+      # A release must be a new version, newer than what's already on main
+      - name: Check version is not already released
+        if: github.base_ref == 'main'
+        uses: ./.github/actions/check-version
+        with:
+          check: unreleased
+          branch: ${{ github.head_ref }}
+
+      # --- PRs into version branches ---
+      # Once a version is released, its branch is frozen: follow-up changes go on a new
+      # version branch. publish-images.yml enforces the same rule for direct pushes.
+      - name: Check target version branch is not released
+        if: github.base_ref != 'main'
+        uses: ./.github/actions/check-version
+        with:
+          check: unreleased
+          branch: ${{ github.base_ref }}
+          only-version-branches: "true"

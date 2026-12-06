@@ -4,19 +4,24 @@ The API for the scheduling platform _Plancake_.
 
 ## Project Setup
 
-_(Run all commands from the root directory)_
+> **Using Docker?** You only need the [`.env` File](#env-file) section below. Docker handles the rest, including Redis and migrations. See the [root README](../README.md#docker-setup).
 
+_(Run all commands from this `backend/` folder)_
+
+- Install Python 3.13
 - Set up a Python virtual environment (optional, but highly recommended)
 - Install packages with `pip install -r requirements.txt`
 - Set up a PostgreSQL database (local works fine, otherwise [Supabase](https://supabase.com) offers free remote database hosting)
 
 ### `.env` File
 
-Copy the contents of `example.env` into a new file called `.env` in the same directory.
+Copy `.env.example` to a new file called `.env` in this folder, and fill in the values. The comments in `.env.example` explain each one.
 
-- Replace fields with relevant information for your environment
-  - `DB_`-prefixed variables are for database authentication info
-  - `AWS_SES_`-prefixed variables, `DEFAULT_FROM_EMAIL`, and `BASE_URL` are only needed if `SEND_EMAILS` is set to `True`
+- `DB_`-prefixed variables are your database's connection details
+- With Docker, use `DB_HOST=host.docker.internal` (not `localhost`) for a database running on your own machine. Inside a container, `localhost` is the container itself.
+- Email variables can be left as placeholders while `SEND_EMAILS=False`. Emails are then printed to the console instead of sent.
+  - `SEND_EMAILS=True` with `DEBUG=True` sends through the `SMTP_` server (e.g. a local test mail server like Mailpit). With Docker, a server on your machine is at `host.docker.internal` here too.
+  - `SEND_EMAILS=True` with `DEBUG=False` sends through AWS SES (`AWS_SES_` variables).
 
 ### Database Migrations
 
@@ -25,9 +30,11 @@ The project contains a database model that determines the structure of the conne
 - Apply these migrations with `python manage.py migrate` when you first set up the project
 - Make sure to also run this command whenever you pull changes from another branch
 
+(With Docker, the backend applies migrations every time it starts, and `make migrate` runs them by hand.)
+
 ### Redis
 
-Redis is used for automated tasks and live updates. It should be installed and ran for full functionality.
+Redis is used for automated tasks and live updates. It should be installed and running for full functionality. (With Docker, Redis runs in its own container, so skip this step and make sure a locally installed Redis isn't running, since both use port 6379.)
 
 ```bash
 # Linux
@@ -44,11 +51,11 @@ brew services start redis
 
 After the above steps, run the server with: `uvicorn api.asgi:application --reload --port 8000`
 
-### _(Optional for Development)_ Automated Tasks
+### Automated Tasks (optional)
 
-This project uses Celery with Redis to automate tasks like cleaning up old sessions.
+This project uses Celery with Redis to automate tasks like cleaning up old sessions. You don't need it for normal development.
 
-To run Celery alongside the API server, run the following commands in separate terminals:
+To run Celery alongside the API server, run the following commands in separate terminals. This also works while the rest of the app runs in Docker: Celery connects to the Redis container on `localhost:6379`.
 
 - `celery -A api worker --loglevel=info`
 - `celery -A api beat --loglevel=info`
