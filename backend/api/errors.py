@@ -83,6 +83,19 @@ _CODE_BY_STATUS = {
 # ---------------------------------------------------------------------------------------
 
 
+class InternalError(exceptions.APIException):
+    """
+    A 500 for a state that should never happen (e.g. an event with no timeslots).
+
+    Log the details before raising; the client only sees the generic message. A bug that
+    raises on its own doesn't need this, since the handler logs it and returns a 500.
+    DRF's `APIException` already defaults to 500 with the `error` code, so this only
+    swaps in the API's generic message.
+    """
+
+    default_detail = GENERIC_ERROR_MESSAGE
+
+
 class ServiceUnavailable(exceptions.APIException):
     """
     A 503 for a dependency that's down or failing (e.g. Redis, the CAPTCHA provider),
@@ -92,6 +105,28 @@ class ServiceUnavailable(exceptions.APIException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = "Service temporarily unavailable, try again later."
     default_code = ErrorCode.SERVICE_UNAVAILABLE
+
+
+class EventNotFound(exceptions.NotFound):
+    default_detail = "Event not found."
+
+
+class NotEventCreator(exceptions.PermissionDenied):
+    default_detail = "User must be event creator."
+
+
+class RateLimited(exceptions.Throttled):
+    """
+    A 429 that keeps the throttle scope's own message.
+
+    DRF's `Throttled` appends "Expected available in N seconds." to the message whenever
+    `wait` is given, so `wait` is set after initialization. DRF's handler still sends it
+    as the `Retry-After` header.
+    """
+
+    def __init__(self, message, wait=None):
+        super().__init__(detail=message)
+        self.wait = None if wait is None else max(1, math.ceil(wait))
 
 
 class SpecificValidationError(exceptions.ValidationError):
@@ -166,20 +201,6 @@ class InvalidResetToken(SpecificValidationError):
     field = "reset_token"
     default_detail = "Invalid token."
     default_code = ErrorCode.INVALID_RESET_TOKEN
-
-
-class RateLimited(exceptions.Throttled):
-    """
-    A 429 that keeps the throttle scope's own message.
-
-    DRF's `Throttled` appends "Expected available in N seconds." to the message whenever
-    `wait` is given, so `wait` is set after initialization. DRF's handler still sends it
-    as the `Retry-After` header.
-    """
-
-    def __init__(self, message, wait=None):
-        super().__init__(detail=message)
-        self.wait = None if wait is None else max(1, math.ceil(wait))
 
 
 # ---------------------------------------------------------------------------------------

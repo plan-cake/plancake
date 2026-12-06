@@ -57,7 +57,22 @@ ALLOWED_URL_CODE_CHARS = "".join(
 )
 
 
+class UrlCodeExhaustedError(Exception):
+    """
+    No unused random URL code was found within `RAND_URL_CODE_ATTEMPTS` tries.
+
+    This isn't a client error, so it isn't an API exception: let it propagate, and the
+    exception handler logs it and returns a 500.
+    """
+
+
 def generate_code():
+    """
+    Returns a random, unused URL code.
+
+    Raises `UrlCodeExhaustedError` if every attempt collides with an existing code.
+    """
+
     def generate_random_string():
         return "".join(
             # Using SystemRandom() is "cryptographically more secure"
@@ -71,7 +86,9 @@ def generate_code():
         if check_code_available(code):
             return code
         code = generate_random_string()
-    raise Exception("Failed to generate a unique URL code.")
+    raise UrlCodeExhaustedError(
+        f"Failed to generate a unique URL code in {RAND_URL_CODE_ATTEMPTS} attempts."
+    )
 
 
 def check_timeslot_times(timeslots):
