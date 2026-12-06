@@ -25,7 +25,7 @@ For quick-start commands, read alongside the [root README](../README.md).
 **Not included in the Compose stack:** PostgreSQL and Celery (worker/beat).
 
 - The database is expected to already exist — locally installed, or hosted (e.g. Supabase) — and is configured entirely through `backend/.env`. Containerizing it wasn't necessary since most contributors are already pointed at a hosted dev database.
-  - **Database installed on your machine:** set `DB_HOST=host.docker.internal`, not `localhost`. Inside the container, `localhost` is the container itself. Docker Desktop (macOS/Windows) provides `host.docker.internal`, and `docker-compose.yml` maps it with `extra_hosts` so it also works on Linux. On Linux, PostgreSQL also has to accept connections from the Docker bridge network: add the bridge address (usually `172.17.0.1`) to `listen_addresses` and add a matching `pg_hba.conf` entry.
+  - **Database installed on your machine:** set `DB_HOST=host.docker.internal`, not `localhost`. Inside the container, `localhost` is the container itself. Docker Desktop (macOS/Windows) provides `host.docker.internal`, and `compose.yml` maps it with `extra_hosts` so it also works on Linux. On Linux, PostgreSQL also has to accept connections from the Docker bridge network: add the bridge address (usually `172.17.0.1`) to `listen_addresses` and add a matching `pg_hba.conf` entry.
 - Celery only drives the `daily_duties` scheduled task (session/token/reset-code cleanup at midnight). It's not required for day-to-day feature work, so it's left out to keep the stack lighter. If you need it, run it natively alongside the containers (`backend/README.md` has the commands) — its broker URL already matches redis's Docker port (`redis://localhost:6379/0`), so it'll happily connect to the containerized Redis.
 
 ## Images
@@ -37,18 +37,18 @@ Each service has a single `Dockerfile` with a stage per environment, so dev and 
 
 Build a specific stage with `docker build --target dev ./backend` (or `./frontend`).
 
-Base images are pinned to exact versions (e.g. `python:3.13.18-slim`, `node:24.23.0-alpine`) so builds are reproducible. Dependabot keeps them patched (see [Dependabot](#dependabot)).
+Base images are pinned to exact versions in the Dockerfiles (e.g. `python:3.13.x-slim`) so builds are reproducible. Dependabot keeps them patched (see [Dependabot](#dependabot)), so the Dockerfiles, not these docs, are the source of truth for the current versions.
 
 ### Backend (`backend/Dockerfile`)
 
-Based on `python:3.13-slim`. The shared `base` stage installs `requirements.txt` before copying the code, so code changes don't invalidate the dependency layer.
+Based on Python 3.13 (Debian slim). The shared `base` stage installs `requirements.txt` before copying the code, so code changes don't invalidate the dependency layer.
 
 - **`dev`**: runs `backend/start.sh` (syncs dependencies, applies migrations, runs Uvicorn with `--reload`) as root, so `start.sh` can install new dependencies. Compose bind-mounts `./backend` over `/app` so code changes are picked up live.
 - **`prod`**: runs Uvicorn as a non-root user.
 
 ### Frontend (`frontend/Dockerfile`)
 
-Based on `node:24-alpine` (the active Node LTS, matching CI's `formatting.yml`).
+Based on Node 24 (Alpine), the active Node LTS, matching CI's `formatting.yml`.
 
 - **`dev`**: installs dependencies and runs `frontend/start.sh`, which reinstalls `node_modules` only when `package-lock.json` or `patches/` has changed, then starts `npm run dev`. It uses `npm ci`, so the lockfile on your machine is never rewritten through the bind mount. To tell whether the lockfile changed, it stores a hash of the lockfile and patches in `node_modules/.lockfile-hash` inside the `node_modules` volume.
 - **`prod`**: multi-stage production build (`dependencies` → `builder` → `prod`). Uses Next.js's standalone output to keep the final image small, and runs as the built-in non-root `node` user. `NEXT_PUBLIC_*` values are passed in as build args, since they're inlined into the client bundle at build time.
@@ -57,11 +57,14 @@ Based on `node:24-alpine` (the active Node LTS, matching CI's `formatting.yml`).
 
 Both `backend/` and `frontend/` have a `.dockerignore` to keep build contexts small — excluding things like `node_modules`, `.next`, virtualenvs, `__pycache__`, logs, and env files. Worth checking when adding new local-only directories so they don't bloat build context/image size.
 
-## `docker-compose.yml`
+Patterns are matched from the root of the build context, so a pattern like `.DS_Store` only excludes the file at the top level. Prefix it with `**/` (e.g. `**/.DS_Store`) to exclude it in every subdirectory too.
+
+## `compose.yml`
 
 - Both `backend` and `frontend` declare an `image:` (pointed at the registry) **and** a `build:` context. This means:
   - `docker compose pull` / `make up` pulls the pre-built image for the given `IMAGE_TAG`.
-  - `docker compose up --build` / `make build` builds locally from source instead, ignoring the registry.
+  - `docker compose up --build` / `make build` builds locally from source instead, ignoring the registry. Docker's layer cache is still used, so only the steps your changes affect are rerun.
+- `redis` has a healthcheck (`redis-cli ping`), and `backend` waits for it to pass before starting, so the backend never starts before Redis accepts connections.
 - `env_file` pulls in `backend/.env` and `frontend/.env` — the same files used for native setup.
 - A few environment variables are set directly in the compose file rather than `.env`, because they depend on the container network rather than the developer's machine (e.g. `INTERNAL_API_URL=http://backend:8000`, `CELERY_BROKER_URL`, `LIVE_UPDATES_URL`).
 
@@ -161,15 +164,21 @@ For these checks to actually block merging, `check_branch` must be a **required 
 
 - **GitHub Actions**: the pinned action SHAs in the workflows, grouped into one PR.
 - **Base images** in `backend/Dockerfile` and `frontend/Dockerfile`, grouped into one PR.
-- **Compose images** in `docker-compose.yml` (Redis).
+- **Compose images** in `compose.yml` (Redis).
+- **Frontend packages** (`frontend/package.json` and `package-lock.json`): minor and patch updates grouped into one PR, and a separate PR for each major update, since those can need code changes.
+- **Backend packages** (`backend/requirements.txt`): grouped the same way.
 
 Runtime upgrades are done by hand on purpose, so Dependabot ignores:
 
-- Node major versions: only even-numbered majors are LTS, and Dependabot can't tell them apart.
+- Node major versions: only even-numbered majors are LTS, and Dependabot can't tell them apart. `@types/node` majors are ignored too, since they should match the Node version.
 - Python minor versions: 3.13 → 3.14 is effectively a major upgrade.
 - Redis major versions.
 
 When you upgrade one of these, update the matching version in the docs and in `formatting.yml` (Node).
+
+Dependabot also ignores `vaul` entirely. It's patched with `patch-package` (`frontend/patches/`), and a patch only applies to the exact version it was made for, so update the package and regenerate the patch together by hand.
+
+Merging a frontend package update changes `package-lock.json`, so the frontend container runs `npm ci` once on its next start (see [Frontend](#frontend-frontenddockerfile)).
 
 #### Retarget Dependabot PRs to the current version branch
 

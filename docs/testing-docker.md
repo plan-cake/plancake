@@ -1,10 +1,10 @@
 # Testing the Docker Setup
 
-How to verify changes to the Dockerfiles, `docker-compose.yml`, the `Makefile`, and the image workflows. The sections go from "no GitHub needed" to "needs a real push or PR". For how the setup works, see [`docker.md`](docker.md).
+How to verify changes to the Dockerfiles, `compose.yml`, the `Makefile`, and the image workflows. The sections go from "no GitHub needed" to "needs a real push or PR". For how the setup works, see [`docker.md`](docker.md).
 
 ## 1. The Compose stack (local only)
 
-For changes to `docker-compose.yml`, a Dockerfile, a `start.sh`, or a `Makefile` target:
+For changes to `compose.yml`, a Dockerfile, a `start.sh`, or a `Makefile` target:
 
 ```bash
 make build      # builds both images from your working tree and starts the stack

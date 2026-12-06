@@ -42,7 +42,7 @@ help:
 	@echo "Targets:"
 	@echo "  up                Pulls the images for this version and starts the environment in the background."
 	@echo "                    Falls back to a local build if the image isn't published."
-	@echo "  build             Creates a full local rebuild from scratch (bypasses the registry) and prints out the URLs for local and network access."
+	@echo "  build             Rebuilds the images from your working tree (bypasses the registry) and starts the environment."
 	@echo "  down              Stops the environment completely and removes the connected containers and networks."
 	@echo "  restart           Recreates the containers without rebuilding the images. Use this to apply .env changes."
 	@echo "  logs-api          Stream the Django backend logs."
@@ -59,23 +59,18 @@ help:
 # Compose builds it locally from the `build:` section instead.
 up:
 	@IMAGE_TAG=$(IMAGE_TAG) docker compose pull --ignore-pull-failures
-	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d && \
-	echo "" && \
-	echo "Using image tag $(IMAGE_TAG)" && \
-	echo "" && \
-	echo "Plancake Industries" && \
-	echo "   - Local:   http://localhost:3000" && \
-	echo "   - Network: $(NETWORK_URL)" && \
-	echo ""
+	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d
+	@echo ""
+	@echo "Using image tag $(IMAGE_TAG)"
+	@$(MAKE) --no-print-directory url
 
-# Creates a full local rebuild from scratch (bypasses the registry)
+# Rebuilds the images from your working tree instead of pulling them. Docker's layer cache
+# is still used, so only the steps affected by your changes are rerun.
 build:
-	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d --build && \
-	echo "" && \
-	echo "Plancake Industries" && \
-	echo "   - Local:   http://localhost:3000" && \
-	echo "   - Network: $(NETWORK_URL)" && \
-	echo ""
+	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d --build
+	@echo ""
+	@echo "Built image tag $(IMAGE_TAG) locally"
+	@$(MAKE) --no-print-directory url
 
 # Stops the environment completely and removes the connected containers and networks.
 down:

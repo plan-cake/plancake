@@ -21,7 +21,9 @@ FROM base AS dependencies
 # The patches are needed for the patch-package postinstall step
 COPY package.json package-lock.json ./
 COPY patches ./patches
-RUN npm ci
+# npm's download cache lives in a BuildKit cache mount instead of the image: it keeps
+# ~200 MB of downloaded tarballs out of the image, and lets local rebuilds reuse them
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 ## DEVELOPMENT
 FROM dependencies AS dev

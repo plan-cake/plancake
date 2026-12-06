@@ -28,7 +28,7 @@ updates:
       - dependency-name: "python"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # Images in docker-compose.yml (redis). Major Redis upgrades are done by hand.
+  # Images in compose.yml (redis). Major Redis upgrades are done by hand.
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
@@ -36,3 +36,29 @@ updates:
     ignore:
       - dependency-name: "redis"
         update-types: ["version-update:semver-major"]
+
+  # Frontend packages. Minor and patch updates are grouped into one PR; major updates get
+  # their own PR each, since they can need code changes.
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Patched by patch-package (frontend/patches), and the patch only applies to the
+      # exact version it was made for. Update it by hand along with the patch.
+      - dependency-name: "vaul"
+      # Should match the Node version in frontend/Dockerfile, which is upgraded by hand
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # Backend packages (backend/requirements.txt), grouped the same way as npm
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    groups:
+      pip-minor-and-patch:
+        update-types: ["minor", "patch"]

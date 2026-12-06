@@ -13,10 +13,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Sets the permissions granted to the `GITHUB_TOKEN` for the actions in this workflow.
+# Default permissions for the `GITHUB_TOKEN`. Only the jobs that push to GHCR (build and
+# merge) add `packages: write`.
 permissions:
   contents: read
-  packages: write
 
 # Pipeline (Docker's recommended pattern for multi-platform builds across runners):
 #   1. version - verify the version and work out the tags, once.
@@ -44,6 +44,9 @@ jobs:
     steps:
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the token in .git/config for later steps
+          persist-credentials: false
 
       # frontend/package.json is the source of truth for the image version, since that's
       # what `make up` uses to decide which tag to pull. On a version branch:
@@ -85,6 +88,9 @@ jobs:
   build:
     needs: version
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: true
       matrix:
@@ -106,6 +112,9 @@ jobs:
 
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the token in .git/config for later steps
+          persist-credentials: false
 
       # Only used for the image labels here; the tags are applied in the merge job
       - name: Extract metadata
@@ -156,6 +165,8 @@ jobs:
   merge:
     needs: [version, build]
     runs-on: ubuntu-24.04
+    permissions:
+      packages: write
     strategy:
       matrix:
         image: [backend, frontend]
