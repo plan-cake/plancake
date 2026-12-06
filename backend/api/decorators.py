@@ -2,7 +2,6 @@ import functools
 import logging
 
 import requests
-from django.db import DatabaseError
 from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import ParseError
@@ -14,7 +13,6 @@ from api.settings import (
     GUEST_COOKIE_NAME,
 )
 from api.utils import (
-    RateLimitError,
     authenticate,
     create_guest_session,
     finalize_auth_response,
@@ -34,21 +32,13 @@ def api_endpoint(method):
     """
 
     def decorator(func):
-        # Wrap the function to catch unhandled exceptions
+        # Exceptions aren't caught here: DRF passes them to the EXCEPTION_HANDLER
+        # (`api.errors.api_exception_handler`), which builds the error response.
         @functools.wraps(func)
         def wrapper(request, *args, **kwargs):
-            try:
-                # Currently disabled global rate limit until the auth logic is cleaned up
-                # check_rate_limit(request, ThrottleScopes.GLOBAL)
-                return func(request, *args, **kwargs)
-            except RateLimitError as e:
-                return e.response
-            except DatabaseError as e:
-                logger.db_error(e)
-                return generic_error_response()
-            except Exception as e:
-                logger.error(e)
-                return generic_error_response()
+            # Currently disabled global rate limit until the auth logic is cleaned up
+            # check_rate_limit(request, ThrottleScopes.GLOBAL)
+            return func(request, *args, **kwargs)
 
         drf_view = api_view([method])(wrapper)
         metadata = get_metadata(func)

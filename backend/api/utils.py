@@ -17,6 +17,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
+from api.errors import RateLimited, generic_error_body
 from api.models import (
     EventCalendarTimeslot,
     EventDateTimeslot,
@@ -132,9 +133,9 @@ def delete_session_cookie(response, key):
 
 
 def generic_error_response():
-    return Response(
-        {"error": {"general": ["An unknown error has occurred."]}}, status=500
-    )
+    """Deprecated: raise an exception instead. Kept until all callers are converted."""
+    body = generic_error_body()
+    return Response(body, status=body["status"])
 
 
 class MessageOutputSerializer(serializers.Serializer):
@@ -322,16 +323,11 @@ class PlancakeThrottle(SimpleRateThrottle):
         }
 
 
-class RateLimitError(Exception):
-    def __init__(self, message, response):
-        self.response = response
-        super().__init__(message)
-
-
 def check_rate_limit(request, throttle_scope: ThrottleScope) -> None:
     """
     Checks if a request should be allowed based on the provided throttle scope. If not,
-    raises a RateLimitError with the Response to be sent back to the user.
+    raises `RateLimited`, which the exception handler turns into a 429 with a
+    `Retry-After` header.
 
     **Be careful that this error is not caught in a generic exception handler.** It should
     be uncaught and allowed to propagate past the view function.
@@ -342,18 +338,7 @@ def check_rate_limit(request, throttle_scope: ThrottleScope) -> None:
         if "{rate}" in msg:
             msg = msg.replace("{rate}", throttler.get_rate())
         logger.warning(msg)
-        response = Response(
-            {"error": {"general": [msg]}},
-            status=429,
-        )
-        wait_time = throttler.wait()
-        if wait_time is not None:
-            response["Retry-After"] = str(wait_time)
-
-        raise RateLimitError(
-            message=msg,
-            response=response,
-        )
+        raise RateLimited(msg, wait=throttler.wait())
 
 
 def prune_account_sessions(request):
