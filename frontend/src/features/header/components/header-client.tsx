@@ -47,16 +47,12 @@ export default function ClientHeader({
           <motion.div
             animate={{ scale: activeMenu ? 0.95 : 1 }}
             transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="relative isolate flex h-fit items-center gap-2 rounded-full p-2"
+            className="bg-panel relative isolate flex h-fit items-center gap-2 rounded-full p-2"
           >
-            <div
-              className="frosted-glass pointer-events-none absolute inset-0 -z-10 rounded-full"
-              aria-hidden="true"
-            />
             <NewEventButton />
             <ThemeButton />
             <LinkButton
-              buttonStyle="frosted glass inset"
+              buttonStyle="semi-transparent"
               icon={<LayoutDashboardIcon className="h-5 w-5" />}
               href="/dashboard"
               tooltip="Dashboard"

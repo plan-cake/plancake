@@ -11,7 +11,7 @@ export default function NewEventButton() {
     return null;
   }
 
-  let style: ButtonStyle = "frosted glass inset";
+  let style: ButtonStyle = "semi-transparent";
 
   if (pathname === "/dashboard" || pathname === "/") {
     style = "primary";

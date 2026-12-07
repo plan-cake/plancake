@@ -67,7 +67,7 @@ export default function AccountButton({
       trigger={
         <EmptyButton
           className="relative z-10"
-          buttonStyle="frosted glass inset"
+          buttonStyle="semi-transparent"
           icon={<UserIcon />}
           aria-label="Account Menu"
           tooltip="Account"
