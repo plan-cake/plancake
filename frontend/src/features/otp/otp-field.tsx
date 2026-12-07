@@ -2,6 +2,7 @@ import * as React from "react";
 
 import * as OneTimePasswordField from "@radix-ui/react-one-time-password-field";
 
+import { OTP_LENGTH } from "@/features/otp/constants";
 import { cn } from "@/lib/utils/classname";
 
 export type OTPFieldProps = React.ComponentPropsWithoutRef<
@@ -12,7 +13,7 @@ export type OTPFieldProps = React.ComponentPropsWithoutRef<
 };
 
 const OTPField = React.forwardRef<HTMLDivElement, OTPFieldProps>(
-  ({ className, length = 6, error, ...props }, ref) => {
+  ({ className, length = OTP_LENGTH, error, ...props }, ref) => {
     return (
       <OneTimePasswordField.Root
         ref={ref}
