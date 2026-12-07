@@ -3,13 +3,14 @@
 
 @import "./tailwind.css";
 @import "./text.css";
-@import "./frosted-glass.css";
 @import "./month-calendar.css";
 @import "./utils.css";
 @import "./radix.css";
 @import "./scrollbar.css";
 @import "./view-transition.css";
 @import "./hero-scroll.css";
+
+@import "./frosted-glass.css" layer(components);
 
 /* GLOBAL STYLES */
 
