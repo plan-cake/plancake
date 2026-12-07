@@ -131,7 +131,7 @@ export default function Page() {
                   flow.setShowCriteria(false);
                 }
               }}
-              style="outlined"
+              fieldStyle="outlined"
               error={flow.errors.newPassword || flow.errors.api}
               showPasswordCriteria={flow.showCriteria}
               passwordCriteria={flow.criteria}
@@ -147,7 +147,7 @@ export default function Page() {
               onChange={(value) => {
                 flow.updateForm("confirmPassword", value);
               }}
-              style="outlined"
+              fieldStyle="outlined"
               error={flow.errors.confirmPassword || flow.errors.api}
             />,
           ]}
