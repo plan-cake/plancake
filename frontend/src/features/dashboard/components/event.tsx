@@ -1,4 +1,4 @@
-import { MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   CalendarRangeIcon,
@@ -8,7 +8,6 @@ import {
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { EventType } from "@/core/event/types";
 import DateRangeRow from "@/features/dashboard/components/date-range-row";
@@ -46,17 +45,10 @@ export default function DashboardEvent({
   onDelete,
   ...dateTimeProps
 }: DashboardEventProps) {
-  const router = useRouter();
   const isMobile = useCheckMobile();
 
-  function handleDelete(e: MouseEvent<HTMLButtonElement>) {
-    e.preventDefault(); // prevent the link behind it triggering
+  function handleDelete() {
     if (onDelete) onDelete();
-  }
-
-  function navigateToEdit(e: MouseEvent<HTMLButtonElement>) {
-    e.preventDefault(); // prevent the link behind it triggering
-    router.push(`/${code}/edit`);
   }
 
   // Memoized local date details
@@ -256,7 +248,7 @@ export default function DashboardEvent({
         {myEvent && (
           <>
             <Tooltip content="Edit Event">
-              <button className="cursor-pointer" onClick={navigateToEdit}>
+              <Link className="cursor-pointer" href={`/${code}/edit`}>
                 <div
                   className={cn(
                     "border-foreground w-fit rounded-full border p-1.5",
@@ -265,7 +257,7 @@ export default function DashboardEvent({
                 >
                   <PencilIcon className="h-4 w-4" />
                 </div>
-              </button>
+              </Link>
             </Tooltip>
             <Tooltip content="Delete Event">
               <button
