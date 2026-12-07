@@ -144,7 +144,7 @@ export default function KebabMenu({
               anchorPoint === "top-center" &&
                 "left-1/2 origin-top -translate-x-1/2",
               "flex min-w-[200px] flex-col gap-2",
-              "frosted-glass overflow-hidden rounded-3xl p-4 shadow-lg",
+              "frosted-glass overflow-hidden rounded-3xl p-4",
               nested && "scale-[calc(1/0.95)]",
             )}
             onClick={(e) => {
