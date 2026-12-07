@@ -22,8 +22,7 @@ export default function DashboardShareButton({
     <ShareMenu
       trigger={
         <button
-          onClick={(e) => {
-            e.preventDefault(); // prevent the link behind it triggering
+          onClick={() => {
             setIsOpen(true);
           }}
           className={cn(
