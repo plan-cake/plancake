@@ -90,7 +90,7 @@ export default function BaseDialog({
             onClick={(e) => e.stopPropagation()}
             className={cn(
               "dialog-content fixed inset-0 z-40 m-auto flex flex-col gap-2 overflow-hidden",
-              "bg-panel rounded-3xl p-6 shadow-md focus:outline-none",
+              "frosted-glass rounded-3xl p-6 focus:outline-none",
               "min-w-sm h-fit w-fit max-w-lg",
             )}
           >
@@ -109,7 +109,7 @@ export default function BaseDialog({
             {showCloseButton && (
               <div className="absolute right-4 top-3 z-10">
                 <ActionButton
-                  buttonStyle="frosted glass"
+                  buttonStyle="frosted glass inset"
                   icon={<XIcon />}
                   aria-label="Close dialog"
                   onClick={(e) => {

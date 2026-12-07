@@ -25,9 +25,8 @@ export default function BaseDrawer({
   bodyClassName,
   scrollableBody = true,
   showHandle = true,
-  frostedGlass = false,
+  frostedGlass = true,
   modal = true,
-  showOverlay = !frostedGlass && modal,
   nested = false,
   hideCloseButton = false,
   viewTransitionName,
@@ -139,12 +138,9 @@ export default function BaseDrawer({
       {trigger && <Drawer.Trigger asChild>{trigger}</Drawer.Trigger>}
 
       <Drawer.Portal>
-        {showOverlay && (
+        {modal && (
           <Drawer.Overlay
-            className={cn(
-              "fixed inset-0",
-              frostedGlass ? "bg-black/1" : "bg-black/30",
-            )}
+            className="fixed inset-0 bg-black/30"
             style={{ zIndex: overlayZIndex }}
           />
         )}
@@ -195,7 +191,7 @@ export default function BaseDrawer({
                 frostedGlass ? "frosted-glass" : "bg-panel",
                 (_type === "floating" || !isPill) &&
                   "max-h-full min-h-0 flex-1",
-                !showOverlay && "shadow-lg",
+                !modal && !frostedGlass && "shadow-lg",
               )}
               style={{
                 paddingBottom:
@@ -270,7 +266,7 @@ export default function BaseDrawer({
                   {_type !== "morphing" && !hideCloseButton && (
                     <div className="absolute right-4 top-3 z-10">
                       <ActionButton
-                        buttonStyle="frosted glass"
+                        buttonStyle="frosted glass inset"
                         icon={<XIcon />}
                         aria-label="Close drawer"
                         onClick={(e) => {

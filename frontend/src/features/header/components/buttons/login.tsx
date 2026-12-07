@@ -17,7 +17,7 @@ export default function LoginButton() {
   return (
     <LinkButton
       className="relative z-10"
-      buttonStyle="frosted glass inset"
+      buttonStyle="semi-transparent"
       label="Log In"
       href={href}
     />

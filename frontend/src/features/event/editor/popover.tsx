@@ -32,7 +32,7 @@ export default function EventEditorPopover({
           side={side}
           sideOffset={8}
           className={cn(
-            "bg-background border-accent z-50 rounded-3xl border p-4 shadow-lg",
+            "frosted-glass z-50 rounded-3xl p-4",
             "data-[state=open]:animate-slideUpAndFade",
             "data-[state=closed]:animate-slideDownAndFadeOut",
           )}

@@ -5,12 +5,16 @@
   --glass-base: var(--color-background);
   --glass-base-amt: 50%;
   --glass-tint: var(--color-foreground);
-  --glass-tint-amt: 20%;
+  --glass-tint-amt: 15%;
 
   --glass-border-base: var(--color-background);
   --glass-border-base-amt: 50%;
   --glass-border-tint: var(--color-foreground);
-  --glass-border-tint-amt: 40%;
+  --glass-border-tint-amt: 20%;
+
+  --glass-highlight: white;
+  --glass-highlight-top-amt: 100%;
+  --glass-highlight-bottom-amt: 50%;
 }
 
 /* Defining the mix as a variable to avoid repeating it. Having all the classes in the
@@ -36,6 +40,18 @@
       var(--glass-border-base) var(--glass-border-base-amt),
       transparent
     )
+  );
+
+  /* Single color mixed with transparent, so the color space doesn't matter */
+  --glass-highlight-top: color-mix(
+    in srgb,
+    var(--glass-highlight) var(--glass-highlight-top-amt),
+    transparent
+  );
+  --glass-highlight-bottom: color-mix(
+    in srgb,
+    var(--glass-highlight) var(--glass-highlight-bottom-amt),
+    transparent
   );
 
   background-color: var(--glass-bg-mix);
@@ -68,8 +84,12 @@
 }
 
 .frosted-glass {
-  backdrop-filter: blur(var(--blur-sm));
-  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(var(--blur-md));
+  /* Highlights, drawn by a shadow */
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight-top),
+    inset 0 -1px 0 var(--glass-highlight-bottom),
+    var(--shadow-md);
 
   border-width: 1px;
   border-style: var(--tw-border-style);
@@ -78,16 +98,17 @@
   &:where(.dark, .dark *) {
     --glass-tint-amt: 10%;
     --glass-border-tint-amt: 20%;
+    --glass-highlight-top-amt: 40%;
+    --glass-highlight-bottom-amt: 20%;
   }
 }
 
 .frosted-glass-inset {
+  --glass-base: var(--color-panel);
   --glass-base-amt: 60%;
   --glass-tint-amt: 0%;
 
-  &:where(.dark, .dark *) {
-    --glass-base-amt: 75%;
-  }
+  /* No overrides for dark mode */
 }
 
 .frosted-glass-button {
@@ -116,7 +137,7 @@
 
     &:where(.dark, .dark *) {
       --glass-base-amt: 0%;
-      --glass-tint-amt: 20%;
+      --glass-tint-amt: 10%;
     }
   }
 

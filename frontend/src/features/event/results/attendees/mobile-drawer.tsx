@@ -81,7 +81,6 @@ export default function AttendeesDrawer({
 
   const filtersButton = (
     <FloatingDrawer
-      showOverlay={false}
       modal={false}
       open={openViewOptions}
       onOpenChange={setOpenViewOptions}
@@ -136,6 +135,7 @@ export default function AttendeesDrawer({
       setActiveSnapPoint={setActiveSnap}
       title="Attendees List"
       description="View attendees for this event"
+      frostedGlass={false}
       snapPoints={currentSnapPoints}
       modal={false}
       floatingAtLowestSnap

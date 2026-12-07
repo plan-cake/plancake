@@ -32,8 +32,7 @@ export default function AdvancedOptions(props: AdvancedOptionsProps) {
         shortcutTooltipSide: "right",
       }}
       className={cn(
-        "border",
-        open ? "border-accent" : "border-transparent",
+        open && "outline-accent outline",
         hasErrors && "text-error",
       )}
     />

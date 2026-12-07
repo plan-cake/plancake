@@ -22,7 +22,7 @@ export default function ThemeButton() {
       anchorPoint="top-center"
       trigger={
         <EmptyButton
-          buttonStyle="frosted glass inset"
+          buttonStyle="semi-transparent"
           icon={<SunMoonIcon />}
           aria-label="Choose Site Theme"
           tooltip="Theme"

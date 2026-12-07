@@ -50,7 +50,7 @@ export default function DateRangePresets({
   return (
     <div className="flex w-full gap-2">
       <ActionButton
-        buttonStyle="semi-transparent"
+        buttonStyle="frosted glass inset"
         icon={<BroomIcon />}
         onClick={() => applyPreset([])}
         disabled={dates.size === 0}
@@ -60,9 +60,7 @@ export default function DateRangePresets({
         <ActionButton
           key={label}
           buttonStyle={
-            isSelected(days, dates)
-              ? "bordered semi-transparent"
-              : "semi-transparent"
+            isSelected(days, dates) ? "primary" : "frosted glass inset"
           }
           label={label}
           onClick={() => applyPreset(days)}
