@@ -194,6 +194,7 @@ export default function DashboardEvent({
     <div className="group relative">
       <Link
         href={`/${code}`}
+        data-event-link
         className={cn(
           "bg-background flex h-fit w-full flex-col rounded-lg p-4",
           "group-hover:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-foreground))]",
