@@ -244,7 +244,11 @@ export default function DashboardEvent({
         {myEvent && (
           <>
             <Tooltip content="Edit Event">
-              <Link className="cursor-pointer" href={`/${code}/edit`}>
+              <Link
+                className="cursor-pointer"
+                href={`/${code}/edit`}
+                aria-label="Edit Event"
+              >
                 <div
                   className={cn(
                     "border-foreground w-fit rounded-full border p-1.5",
