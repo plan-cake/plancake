@@ -9,7 +9,6 @@ import { BroomIcon } from "lucide-react";
 
 import { useEventContext } from "@/core/event/context";
 import ActionButton from "@/features/button/components/action";
-import { cn } from "@/lib/utils/classname";
 
 function consecutiveDays(start: Date, count: number): string[] {
   return Array.from({ length: count }, (_, i) =>
@@ -60,14 +59,13 @@ export default function DateRangePresets({
       {presets.map(({ label, days }) => (
         <ActionButton
           key={label}
-          buttonStyle="frosted glass inset"
+          buttonStyle={
+            isSelected(days, dates) ? "primary" : "frosted glass inset"
+          }
           label={label}
           onClick={() => applyPreset(days)}
           fullWidth
-          className={cn(
-            "justify-center",
-            isSelected(days, dates) && "outline-accent outline",
-          )}
+          className="justify-center"
         />
       ))}
     </div>
