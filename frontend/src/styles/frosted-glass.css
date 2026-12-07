@@ -104,12 +104,11 @@
 }
 
 .frosted-glass-inset {
+  --glass-base: var(--color-panel);
   --glass-base-amt: 60%;
   --glass-tint-amt: 0%;
 
-  &:where(.dark, .dark *) {
-    --glass-base-amt: 75%;
-  }
+  /* No overrides for dark mode */
 }
 
 .frosted-glass-button {
