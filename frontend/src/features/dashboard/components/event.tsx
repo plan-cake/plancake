@@ -203,13 +203,13 @@ export default function DashboardEvent({
   const timeRange = formatTimeRange(dateDetails.startTime, dateDetails.endTime);
 
   return (
-    <div className="relative">
+    <div className="group relative">
       <Link
         href={`/${code}`}
         className={cn(
           "bg-background flex h-fit w-full flex-col rounded-lg p-4",
-          "hover:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-foreground))]",
-          "[&:not(:has([data-actions]:active))]:active:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-black))]",
+          "group-hover:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-foreground))]",
+          "active:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-black))]",
         )}
       >
         {titleContent}
@@ -251,10 +251,7 @@ export default function DashboardEvent({
         {/* Spacer for buttons to avoid having <a> inside of <a> */}
         <div className="h-7.5 mt-2.5"></div>
       </Link>
-      <div
-        data-actions
-        className="absolute bottom-4 left-4 flex items-end gap-2"
-      >
+      <div className="absolute bottom-4 left-4 flex items-end gap-2">
         <DashboardShareButton title={title} code={code} />
         {myEvent && (
           <>
