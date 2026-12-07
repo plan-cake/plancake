@@ -191,7 +191,7 @@ export default function BaseDrawer({
                 frostedGlass ? "frosted-glass" : "bg-panel",
                 (_type === "floating" || !isPill) &&
                   "max-h-full min-h-0 flex-1",
-                !modal && "shadow-lg",
+                !modal && !frostedGlass && "shadow-lg",
               )}
               style={{
                 paddingBottom:
