@@ -203,48 +203,58 @@ export default function DashboardEvent({
   const timeRange = formatTimeRange(dateDetails.startTime, dateDetails.endTime);
 
   return (
-    <Link
-      href={`/${code}`}
-      className={cn(
-        "bg-background flex h-fit w-full flex-col rounded-lg p-4",
-        "hover:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-foreground))]",
-        "[&:not(:has([data-actions]:active))]:active:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-black))]",
-      )}
-    >
-      {titleContent}
-      <div className="text-sm opacity-50">{code}</div>
-      <div className="flex flex-col gap-2 bg-inherit">
-        <div className="mt-1 flex items-center gap-2">
-          <CalendarRangeIcon className="h-5 w-5" />
-          {(type === "specific" || type === "calendar") && (
-            <DateRangeRow
-              startDate={dateDetails.startDate}
-              endDate={dateDetails.endDate}
-            />
-          )}
-          {type === "weekday" && <WeekdayRow weekdays={dateDetails.weekdays} />}
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <ClockIcon className="h-5 w-5" />
-          {type === "calendar" ? (
-            <span className="opacity-50">—</span>
-          ) : (
-            <>
-              <span>
-                {timeRange.display}
-                {timeRange.pastMidnight && <sup className=""> +1</sup>}
-              </span>
-            </>
-          )}
-        </div>
-        <div className="flex w-full items-center gap-2 bg-inherit">
-          <UsersIcon className="h-5 w-5 shrink-0" />
-          <div className="w-full bg-inherit" ref={participantRowRef}>
-            <ParticipantRow participants={participants} numIcons={numIcons} />
+    <div className="relative">
+      <Link
+        href={`/${code}`}
+        className={cn(
+          "bg-background flex h-fit w-full flex-col rounded-lg p-4",
+          "hover:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-foreground))]",
+          "[&:not(:has([data-actions]:active))]:active:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-black))]",
+        )}
+      >
+        {titleContent}
+        <div className="text-sm opacity-50">{code}</div>
+        <div className="flex flex-col gap-2 bg-inherit">
+          <div className="mt-1 flex items-center gap-2">
+            <CalendarRangeIcon className="h-5 w-5" />
+            {(type === "specific" || type === "calendar") && (
+              <DateRangeRow
+                startDate={dateDetails.startDate}
+                endDate={dateDetails.endDate}
+              />
+            )}
+            {type === "weekday" && (
+              <WeekdayRow weekdays={dateDetails.weekdays} />
+            )}
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <ClockIcon className="h-5 w-5" />
+            {type === "calendar" ? (
+              <span className="opacity-50">—</span>
+            ) : (
+              <>
+                <span>
+                  {timeRange.display}
+                  {timeRange.pastMidnight && <sup className=""> +1</sup>}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="flex w-full items-center gap-2 bg-inherit">
+            <UsersIcon className="h-5 w-5 shrink-0" />
+            <div className="w-full bg-inherit" ref={participantRowRef}>
+              <ParticipantRow participants={participants} numIcons={numIcons} />
+            </div>
           </div>
         </div>
-      </div>
-      <div data-actions className="mt-2.5 flex items-center gap-2">
+
+        {/* Spacer for buttons to avoid having <a> inside of <a> */}
+        <div className="h-7.5 mt-2.5"></div>
+      </Link>
+      <div
+        data-actions
+        className="absolute bottom-4 left-4 flex items-end gap-2"
+      >
         <DashboardShareButton title={title} code={code} />
         {myEvent && (
           <>
@@ -280,6 +290,6 @@ export default function DashboardEvent({
           </>
         )}
       </div>
-    </Link>
+    </div>
   );
 }
