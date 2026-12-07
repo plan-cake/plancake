@@ -136,7 +136,7 @@ export default function SelectorDrawer<TValue extends string | number | null>({
               className={cn(
                 "flex items-center justify-center gap-1.5",
                 "shrink-0 cursor-pointer rounded-2xl px-3 py-1 text-center",
-                "bg-background active:bg-accent/20",
+                "frosted-glass-inset active:bg-accent/20",
                 isSelected && "bg-accent text-white",
                 textStart && "justify-start",
               )}
