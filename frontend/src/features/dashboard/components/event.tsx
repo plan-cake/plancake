@@ -47,10 +47,6 @@ export default function DashboardEvent({
 }: DashboardEventProps) {
   const isMobile = useCheckMobile();
 
-  function handleDelete() {
-    if (onDelete) onDelete();
-  }
-
   // Memoized local date details
   const dateDetails = useMemo(() => {
     // Calendar event dates aren't converted
@@ -262,7 +258,7 @@ export default function DashboardEvent({
             <Tooltip content="Delete Event">
               <button
                 className="cursor-pointer"
-                onClick={handleDelete}
+                onClick={onDelete}
                 aria-label="Delete Event"
               >
                 <div
