@@ -1,2 +1,3 @@
-# Always normalize to LF in Git
-text=auto eol=lf
+# Always normalize to LF in Git and on checkout, regardless of core.autocrlf.
+# The containers run these files (e.g. start.sh) directly, and Linux shells fail on CRLF.
+* text=auto eol=lf
