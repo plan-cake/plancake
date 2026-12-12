@@ -1,6 +1,7 @@
 import logging
 
 from django.db import transaction
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
 from api.availability.serializers import (
@@ -25,6 +26,7 @@ from api.decorators import (
     validate_output,
     validate_query_param_input,
 )
+from api.errors import ErrorCode, EventNotFound, NotEventCreator, NotParticipant
 from api.models import (
     AvailabilityStatus,
     EventCalendarAvailability,
@@ -52,6 +54,12 @@ logger = logging.getLogger("api")
 
 class InvalidTimeslotError(Exception):
     pass
+
+
+def name_taken_error():
+    return ValidationError(
+        {"display_name": ["Name is taken."]}, code=ErrorCode.NAME_TAKEN
+    )
 
 
 @api_endpoint("POST")
@@ -89,14 +97,7 @@ def add_availability(request):
             availability = list(set(availability))
 
             if not check_name_available(user_event, user, display_name):
-                return Response(
-                    {
-                        "error": {
-                            "display_name": ["Name is taken."],
-                        }
-                    },
-                    status=400,
-                )
+                raise name_taken_error()
 
             check_rate_limit(request, ThrottleScopes.AVAILABILITY_ADD)
 
@@ -176,20 +177,15 @@ def add_availability(request):
             participant.save()
 
     except UserEvent.DoesNotExist:
-        return Response(
-            {"error": {"event_code": ["Event not found."]}},
-            status=404,
-        )
+        raise EventNotFound()
     except InvalidTimeslotError:
-        return Response(
+        raise ValidationError(
             {
-                "error": {
-                    "availability": [
-                        "One or more timeslots are invalid, check if the event has been updated."
-                    ]
-                }
-            },
-            status=400,
+                "availability": [
+                    "One or more timeslots are invalid, check if the event has been "
+                    "updated."
+                ]
+            }
         )
 
     notify_live_update(
@@ -238,28 +234,14 @@ def check_display_name(request):
 
     try:
         event = event_lookup(event_code)
-        if check_name_available(event, user, display_name):
-            return Response(
-                {"message": ["Name is available."]},
-                status=200,
-            )
-        else:
-            return Response(
-                {"error": {"display_name": ["Name is taken."]}},
-                status=400,
-            )
-    except UserEvent.DoesNotExist:
+        if not check_name_available(event, user, display_name):
+            raise name_taken_error()
         return Response(
-            {"error": {"event_code": ["Event not found."]}},
-            status=404,
+            {"message": ["Name is available."]},
+            status=200,
         )
-
-
-def not_participated_error():
-    return Response(
-        {"error": {"general": ["User has not participated in this event."]}},
-        status=400,
-    )
+    except UserEvent.DoesNotExist:
+        raise EventNotFound()
 
 
 @api_endpoint("GET")
@@ -280,7 +262,7 @@ def get_self_availability(request):
 
     # We can be ambiguous to avoid creating more guest accounts
     if not user:
-        return not_participated_error()
+        raise NotParticipant()
 
     try:
         # Look up the participant and their event in one query
@@ -333,11 +315,8 @@ def get_self_availability(request):
     except EventParticipant.DoesNotExist:
         # Only check whether the event exists when needed, to return the right error
         if not UserEvent.objects.filter(url_code__url_code__iexact=event_code).exists():
-            return Response(
-                {"error": {"event_code": ["Event not found."]}},
-                status=404,
-            )
-        return not_participated_error()
+            raise EventNotFound()
+        raise NotParticipant()
 
 
 @api_endpoint("GET")
@@ -423,10 +402,7 @@ def get_all_availability(request):
         )
 
     except UserEvent.DoesNotExist:
-        return Response(
-            {"error": {"event_code": ["Event not found."]}},
-            status=404,
-        )
+        raise EventNotFound()
 
 
 @api_endpoint("POST")
@@ -443,7 +419,7 @@ def remove_self_availability(request):
     event_code = request.validated_data.get("event_code")
 
     if not user:
-        return not_participated_error()
+        raise NotParticipant()
 
     try:
         event = event_lookup(event_code)
@@ -452,12 +428,9 @@ def remove_self_availability(request):
         participant.delete()
 
     except UserEvent.DoesNotExist:
-        return Response(
-            {"error": {"event_code": ["Event not found."]}},
-            status=404,
-        )
+        raise EventNotFound()
     except EventParticipant.DoesNotExist:
-        return not_participated_error()
+        raise NotParticipant()
 
     notify_live_update(
         LiveUpdateEvent(
@@ -486,17 +459,13 @@ def remove_availability(request):
     event_code = request.validated_data.get("event_code")
     display_name = request.validated_data.get("display_name")
 
-    NOT_CREATOR_ERROR = Response(
-        {"error": {"general": ["User must be event creator."]}}, status=403
-    )
-
     if not user:
-        return NOT_CREATOR_ERROR
+        raise NotEventCreator()
 
     try:
         event = event_lookup(event_code)
         if event.user_account != user:
-            return NOT_CREATOR_ERROR
+            raise NotEventCreator()
         # Because of the foreign key cascades, this should remove everything
         participant = EventParticipant.objects.get(
             user_event=event, display_name=display_name
@@ -504,15 +473,9 @@ def remove_availability(request):
         participant.delete()
 
     except UserEvent.DoesNotExist:
-        return Response(
-            {"error": {"event_code": ["Event not found."]}},
-            status=404,
-        )
+        raise EventNotFound()
     except EventParticipant.DoesNotExist:
-        return Response(
-            {"error": {"general": ["Event participant not found."]}},
-            status=404,
-        )
+        raise NotFound("Event participant not found.")
 
     notify_live_update(
         LiveUpdateEvent(

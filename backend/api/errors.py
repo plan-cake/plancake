@@ -106,6 +106,14 @@ class NotEventCreator(exceptions.PermissionDenied):
     default_detail = "User must be event creator."
 
 
+class NotParticipant(exceptions.APIException):
+    """A 400 for an action that needs the user to have added availability first."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "User has not participated in this event."
+    default_code = ErrorCode.NOT_PARTICIPANT
+
+
 class RateLimited(exceptions.Throttled):
     """
     A 429 that keeps the throttle scope's own message.
