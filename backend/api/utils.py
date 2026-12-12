@@ -479,7 +479,9 @@ def finalize_auth_response(response, auth: AuthResult):
             auth.session.is_extended,
         )
     if auth.account_expired:
-        response.data.setdefault("message", []).append("Account session expired.")
+        # Error responses keep the standard error format, so only successes get the note
+        if response.status_code < 400:
+            response.data.setdefault("message", []).append("Account session expired.")
         delete_session_cookie(response, ACCOUNT_COOKIE_NAME)
     return response
 

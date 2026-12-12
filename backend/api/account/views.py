@@ -5,6 +5,7 @@ import bcrypt
 from device_detector import DeviceDetector
 from django.db import transaction
 from django.db.models import Q
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
 from api.account.serializers import (
@@ -13,7 +14,6 @@ from api.account.serializers import (
     PasswordSerializer,
     SessionIdSerializer,
 )
-from api.auth.utils import list_failed_criteria, validate_password
 from api.availability.serializers import DisplayNameSerializer
 from api.decorators import (
     api_endpoint,
@@ -21,7 +21,7 @@ from api.decorators import (
     validate_json_input,
     validate_output,
 )
-from api.errors import InternalError
+from api.errors import ErrorCode, InternalError
 from api.models import UserSession
 from api.settings import (
     ACCOUNT_COOKIE_NAME,
@@ -35,6 +35,12 @@ from api.utils import (
 )
 
 logger = logging.getLogger("api")
+
+
+def incorrect_password_error():
+    return ValidationError(
+        {"password": ["Incorrect password."]}, code=ErrorCode.PASSWORD_INCORRECT
+    )
 
 
 @api_endpoint("POST")
@@ -155,14 +161,13 @@ def terminate_session(request):
     try:
         session = UserSession.objects.get(user_account=user, public_id=public_id)
         if session.session_token == request.COOKIES.get(ACCOUNT_COOKIE_NAME):
-            return Response(
-                {"error": {"session_id": ["Cannot terminate the current session."]}},
-                status=400,
+            raise ValidationError(
+                {"session_id": ["Cannot terminate the current session."]}
             )
         session.delete()
         return Response({"message": ["Session terminated successfully."]}, status=200)
     except UserSession.DoesNotExist:
-        return Response({"error": {"session_id": ["Session not found."]}}, status=404)
+        raise NotFound("Session not found.")
 
 
 @api_endpoint("POST")
@@ -199,28 +204,9 @@ def change_password(request):
         logger.info(
             "Password change failed for %s: Incorrect current password.", user.email
         )
-        return Response({"error": {"password": ["Incorrect password."]}}, status=400)
+        raise incorrect_password_error()
 
-    # Check if the new password is actually new
-    if password == new_password:
-        logger.info("Password change failed: New password was not new.")
-        return Response(
-            {
-                "error": {
-                    "new_password": [
-                        "New password must be different from current password."
-                    ]
-                }
-            },
-            status=400,
-        )
-
-    is_strong, criteria = validate_password(new_password)
-    if not is_strong:
-        logger.info("Password change failed for %s: Invalid new password.", user.email)
-        return Response(
-            {"error": {"new_password": list_failed_criteria(criteria)}}, status=400
-        )
+    # The new password's strength and reuse are checked by `PasswordChangeSerializer`
 
     with transaction.atomic():
         user.password_hash = bcrypt.hashpw(
@@ -247,7 +233,7 @@ def delete_account(request):
 
     if not bcrypt.checkpw(password.encode(), user.password_hash.encode()):
         logger.info("Account deletion failed for %s: Incorrect password.", user.email)
-        return Response({"error": {"password": ["Incorrect password."]}}, status=400)
+        raise incorrect_password_error()
 
     user.delete()
 

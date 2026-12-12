@@ -1,13 +1,28 @@
 from rest_framework import serializers
 
+from api.auth.serializers import NewPasswordField
+from api.errors import ErrorCode
+
 
 class PasswordSerializer(serializers.Serializer):
     password = serializers.CharField(required=True)
 
 
 class PasswordChangeSerializer(PasswordSerializer):
-    new_password = serializers.CharField(required=True)
+    new_password = NewPasswordField(required=True)
     prune_sessions = serializers.BooleanField(default=False, required=False)
+
+    def validate(self, data):
+        if data["password"] == data["new_password"]:
+            raise serializers.ValidationError(
+                {
+                    "new_password": [
+                        "New password must be different from current password."
+                    ]
+                },
+                code=ErrorCode.PASSWORD_REUSED,
+            )
+        return data
 
 
 class ActiveSessionSerializer(serializers.Serializer):

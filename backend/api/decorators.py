@@ -4,10 +4,16 @@ import logging
 import requests
 from rest_framework import serializers
 from rest_framework.decorators import api_view
-from rest_framework.exceptions import ErrorDetail, UnsupportedMediaType, ValidationError
+from rest_framework.exceptions import (
+    ErrorDetail,
+    NotAuthenticated,
+    UnsupportedMediaType,
+    ValidationError,
+)
 from rest_framework.response import Response
+from rest_framework.settings import api_settings
 
-from api.errors import InternalError, ServiceUnavailable
+from api.errors import ErrorCode, InternalError, ServiceUnavailable
 from api.settings import (
     CF_TURNSTILE_SECRET_KEY,
     CF_TURNSTILE_VERIFY_URL,
@@ -55,6 +61,34 @@ def api_endpoint(method):
     return decorator
 
 
+def exception_response(request, exc):
+    """
+    The error response for `exc`, built by the `EXCEPTION_HANDLER` as DRF would.
+
+    For the auth decorators, which have to set cookies on every response, including
+    error responses, so they can't let the exception go up to DRF.
+    """
+    context = {"request": request, "view": None, "args": (), "kwargs": {}}
+    response = api_settings.EXCEPTION_HANDLER(exc, context)
+    if response is None:
+        raise exc
+    return response
+
+
+def call_view_with_auth(func, request, auth, *args, **kwargs):
+    """
+    Runs the view and sets the auth cookies on its response, even an error response.
+
+    Without this, a raised error would skip the cookies. For `require_auth`, that means
+    a new guest account is created but its cookie is never sent.
+    """
+    try:
+        response = func(request, *args, **kwargs)
+    except Exception as exc:
+        response = exception_response(request, exc)
+    return finalize_auth_response(response, auth)
+
+
 def check_auth(func):
     """
     A decorator to check if the user is authenticated based on their cookies.
@@ -71,8 +105,7 @@ def check_auth(func):
     def wrapper(request, *args, **kwargs):
         auth = authenticate(request)
         request.user = auth.session.user_account if auth.session else None
-        response = func(request, *args, **kwargs)
-        return finalize_auth_response(response, auth)
+        return call_view_with_auth(func, request, auth, *args, **kwargs)
 
     return wrapper
 
@@ -98,8 +131,7 @@ def require_auth(func):
             auth.session = create_guest_session(request)
             auth.cookie_name = GUEST_COOKIE_NAME
         request.user = auth.session.user_account
-        response = func(request, *args, **kwargs)
-        return finalize_auth_response(response, auth)
+        return call_view_with_auth(func, request, auth, *args, **kwargs)
 
     get_metadata(wrapper).min_auth_required = "Guest"
     return wrapper
@@ -121,13 +153,10 @@ def require_account_auth(func):
     def wrapper(request, *args, **kwargs):
         auth = authenticate(request, allow_guest=False)
         if not auth.session:
-            response = Response(
-                {"error": {"general": ["Account required."]}}, status=401
-            )
-            return finalize_auth_response(response, auth)
+            exc = NotAuthenticated("Account required.")
+            return finalize_auth_response(exception_response(request, exc), auth)
         request.user = auth.session.user_account
-        response = func(request, *args, **kwargs)
-        return finalize_auth_response(response, auth)
+        return call_view_with_auth(func, request, auth, *args, **kwargs)
 
     get_metadata(wrapper).min_auth_required = "User Account"
     return wrapper
@@ -223,55 +252,6 @@ def validate_query_param_input(serializer_class):
     return decorator
 
 
-def validate_error_format(data, input_serializer_class):
-    """
-    A helper function to make sure that error messages are returned in whatever crazy
-    format I decided to use for this project.
-
-    Expected format:
-    ```
-    {
-        "error": {
-            "general/[input serializer field name]": [
-                "Error message",
-                ...
-            ],
-            ...
-        }
-    }
-    ```
-    """
-
-    def log_error_msg_error(message):
-        logger.error("Error message validation error: %s", message)
-
-    if not isinstance(data, dict):
-        log_error_msg_error("Response must be a dictionary.")
-
-    if "error" not in data or not isinstance(data["error"], dict):
-        log_error_msg_error("Response must contain an 'error' dictionary.")
-
-    if input_serializer_class:
-        for field_name, value in data["error"].items():
-            if field_name not in input_serializer_class().fields:
-                if field_name != "general":
-                    log_error_msg_error(
-                        f"{field_name} must be a field name from the input serializer."
-                    )
-            if not isinstance(value, list):
-                log_error_msg_error(f"{field_name} must be a list.")
-            if not all(isinstance(item, str) for item in value):
-                log_error_msg_error(f"All items in {field_name} must be strings.")
-    else:
-        for field_name, value in data["error"].items():
-            if field_name != "general":
-                log_error_msg_error(
-                    f"{field_name} must be named 'general' if no input serializer is provided."
-                )
-            if not isinstance(value, list):
-                log_error_msg_error(f"{field_name} must be a list.")
-
-
 def validate_output(serializer_class):
     def decorator(func):
         @functools.wraps(func)
@@ -287,11 +267,12 @@ def validate_output(serializer_class):
                         logger.error("Output validation failed: %s", serializer.errors)
                         raise InternalError()
                 else:
-                    validate_error_format(
-                        response.data, get_metadata(wrapper).input_serializer_class
+                    # Errors should be raised, so the handler formats them
+                    logger.error(
+                        "%s returned a %s response instead of raising an exception.",
+                        func.__name__,
+                        response.status_code,
                     )
-                    # If the format is bad, just print errors to the log and move on
-                    # We don't want errors causing errors to cause problems in prod
                     return response
             else:
                 logger.critical("Response is not a valid Response object.")
@@ -321,7 +302,7 @@ def require_captcha(func):
     """
     A decorator to check if the request has a valid Cloudflare Turnstile token.
 
-    If the token is invalid, an error response will be returned.
+    If the token is missing or invalid, a 400 with the `captcha_failed` code is raised.
     """
 
     @functools.wraps(func)
@@ -332,8 +313,8 @@ def require_captcha(func):
             else None
         )
         if not client_token:
-            return Response(
-                {"error": {"general": ["CAPTCHA token is required."]}}, status=400
+            raise ValidationError(
+                "CAPTCHA token is required.", code=ErrorCode.CAPTCHA_FAILED
             )
 
         # Assemble payload, including client IP if possible for extra security
@@ -348,16 +329,19 @@ def require_captcha(func):
             # Verify the token with Cloudflare Turnstile
             response = requests.post(CF_TURNSTILE_VERIFY_URL, data=payload, timeout=5)
             response.raise_for_status()
-            result = response.json()
-            if not result.get("success"):
-                return Response(
-                    {"error": {"general": ["CAPTCHA verification failed."]}}, status=400
-                )
+            # A malformed body (not a JSON object) is the provider's problem, so a 503
+            success = response.json().get("success")
         except Exception as e:
             logger.warning("CAPTCHA verification had a problem: %s", e)
             raise ServiceUnavailable(
                 "CAPTCHA verification is unavailable, try again later."
             ) from e
+
+        # Outside the `try`, so this isn't turned into the 503 above
+        if not success:
+            raise ValidationError(
+                "CAPTCHA verification failed.", code=ErrorCode.CAPTCHA_FAILED
+            )
 
         return func(request, *args, **kwargs)
 

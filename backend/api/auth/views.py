@@ -5,6 +5,7 @@ from secrets import token_urlsafe
 
 import bcrypt
 from django.db import transaction
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from api.auth.serializers import (
@@ -20,9 +21,6 @@ from api.auth.utils import (
     attempt_verification_code,
     generate_verification_code,
     hash_reset_token,
-    invalid_verification_code_response,
-    list_failed_criteria,
-    validate_password,
 )
 from api.decorators import (
     api_endpoint,
@@ -32,6 +30,7 @@ from api.decorators import (
     validate_json_input,
     validate_output,
 )
+from api.errors import ErrorCode
 from api.models import (
     PasswordResetCode,
     PasswordResetToken,
@@ -53,7 +52,6 @@ from api.utils import (
     authenticate,
     check_rate_limit,
     delete_session_cookie,
-    finalize_auth_response,
     get_client_ip_address,
     get_client_user_agent,
     prune_account_sessions,
@@ -62,6 +60,16 @@ from api.utils import (
 )
 
 logger = logging.getLogger("api")
+
+
+def invalid_verification_code_error():
+    return ValidationError({"verification_code": ["Invalid code."]})
+
+
+def invalid_token_error():
+    return ValidationError(
+        {"reset_token": ["Invalid token."]}, code=ErrorCode.INVALID_RESET_TOKEN
+    )
 
 
 @api_endpoint("POST")
@@ -83,13 +91,6 @@ def register(request):
     """
     email = request.validated_data.get("email")
     password = request.validated_data.get("password")
-
-    # Validate the password first
-    is_strong, criteria = validate_password(password)
-    if not is_strong:
-        return Response(
-            {"error": {"password": list_failed_criteria(criteria)}}, status=400
-        )
 
     check_rate_limit(request, ThrottleScopes.USER_ACCOUNT_CREATION)
 
@@ -153,18 +154,20 @@ def verify_email(request):
             ),
             ver_code,
         )
-        if unverified_user is None:
-            logger.info("Verification code or email is invalid for %s.", email)
-            return invalid_verification_code_response()
+        if unverified_user is not None:
+            # Create the user account
+            UserAccount.objects.create(
+                email=unverified_user.email,
+                password_hash=unverified_user.password_hash,
+                is_guest=False,
+            )
+            # Delete the unverified user account
+            unverified_user.delete()
 
-        # Create the user account
-        UserAccount.objects.create(
-            email=unverified_user.email,
-            password_hash=unverified_user.password_hash,
-            is_guest=False,
-        )
-        # Delete the unverified user account
-        unverified_user.delete()
+    # Raised outside the transaction, so the failed attempt stays recorded
+    if unverified_user is None:
+        logger.info("Verification code or email is invalid for %s.", email)
+        raise invalid_verification_code_error()
     logger.info("Account successfully created for %s.", email)
 
     return Response({"message": ["Email verified successfully."]}, status=200)
@@ -189,22 +192,19 @@ def login(request):
     auth = authenticate(request, allow_guest=False)
     if auth.session:
         logger.info("User %s is already logged in.", auth.session.user_account.email)
-        response = Response(
-            {"error": {"general": ["You are already logged in."]}}, status=400
-        )
-        return finalize_auth_response(response, auth)
+        raise ValidationError("You are already logged in.")
 
     check_rate_limit(request, ThrottleScopes.LOGIN)
 
-    BAD_AUTH_RESPONSE = Response(
-        {"error": {"general": ["Email or password is incorrect."]}}, status=400
-    )  # To ensure consistency
+    # The same error for a wrong password and an unknown email, so accounts can't be
+    # discovered
+    BAD_AUTH_ERROR = "Email or password is incorrect."
 
     try:
         user = UserAccount.objects.get(email=email)
         if not bcrypt.checkpw(password.encode(), user.password_hash.encode()):
             logger.info("Login failed for %s: Incorrect password.", email)
-            return BAD_AUTH_RESPONSE
+            raise ValidationError(BAD_AUTH_ERROR)
 
         session_token = str(uuid.uuid4())
         ip_address = get_client_ip_address(request)
@@ -224,7 +224,7 @@ def login(request):
 
     except UserAccount.DoesNotExist:
         logger.info("Login failed for %s: User does not exist.", email)
-        return BAD_AUTH_RESPONSE
+        raise ValidationError(BAD_AUTH_ERROR)
 
     response = Response(
         {
@@ -335,10 +335,7 @@ def check_password_reset_code(request):
         )
         # It's okay to say the email does not match because the user is already
         # authenticated.
-        return Response(
-            {"error": {"email": ["Provided email does not match account."]}},
-            status=400,
-        )
+        raise ValidationError({"email": ["Provided email does not match account."]})
 
     with transaction.atomic():
         ver_code_obj = attempt_verification_code(
@@ -349,23 +346,25 @@ def check_password_reset_code(request):
             ),
             ver_code,
         )
-        if ver_code_obj is None:
-            logger.info(
-                "Password reset code check failed for %s: Invalid or expired verification code.",
-                email,
+        if ver_code_obj is not None:
+            reset_token = token_urlsafe(32)
+            PasswordResetToken.objects.update_or_create(
+                user_account=ver_code_obj.user_account,
+                defaults={
+                    "token_hash": hash_reset_token(reset_token),
+                    "created_at": datetime.now(),
+                },
             )
-            return invalid_verification_code_response()
 
-        reset_token = token_urlsafe(32)
-        PasswordResetToken.objects.update_or_create(
-            user_account=ver_code_obj.user_account,
-            defaults={
-                "token_hash": hash_reset_token(reset_token),
-                "created_at": datetime.now(),
-            },
+            ver_code_obj.delete()
+
+    # Raised outside the transaction, so the failed attempt stays recorded
+    if ver_code_obj is None:
+        logger.info(
+            "Password reset code check failed for %s: Invalid or expired verification code.",
+            email,
         )
-
-        ver_code_obj.delete()
+        raise invalid_verification_code_error()
 
     return Response({"reset_token": reset_token}, status=200)
 
@@ -387,17 +386,6 @@ def reset_password(request):
     new_password = request.validated_data.get("new_password")
     prune_sessions = request.validated_data.get("prune_sessions")
 
-    is_strong, criteria = validate_password(new_password)
-    if not is_strong:
-        logger.info("Password reset failed: Invalid new password.")
-        return Response(
-            {"error": {"new_password": list_failed_criteria(criteria)}}, status=400
-        )
-
-    INVALID_TOKEN_RESPONSE = Response(
-        {"error": {"reset_token": ["Invalid token."]}}, status=400
-    )
-
     with transaction.atomic():
         token_obj = (
             PasswordResetToken.objects.select_for_update()
@@ -413,7 +401,7 @@ def reset_password(request):
             logger.info(
                 "Password reset failed: Invalid or expired token.",
             )
-            return INVALID_TOKEN_RESPONSE
+            raise invalid_token_error()
 
         has_account_auth = user is not None and not user.is_guest
 
@@ -423,22 +411,16 @@ def reset_password(request):
                 user.email,
                 token_obj.user_account.email,
             )
-            return INVALID_TOKEN_RESPONSE
+            raise invalid_token_error()
 
         user = token_obj.user_account
 
         # Check if the new password is actually new
         if bcrypt.checkpw(new_password.encode(), user.password_hash.encode()):
             logger.info("Password reset failed: New password was not new.")
-            return Response(
-                {
-                    "error": {
-                        "new_password": [
-                            "New password must be different from old password."
-                        ]
-                    }
-                },
-                status=400,
+            raise ValidationError(
+                {"new_password": ["New password must be different from old password."]},
+                code=ErrorCode.PASSWORD_REUSED,
             )
 
         user.password_hash = bcrypt.hashpw(

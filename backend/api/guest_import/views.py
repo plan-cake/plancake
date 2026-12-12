@@ -3,6 +3,7 @@ import logging
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Q
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from api.decorators import (
@@ -162,14 +163,10 @@ def import_data(request):
     account_user = request.user
 
     def no_data_found():
-        response.data = {
-            "error": {"general": ["No guest data found."]},
-        }
-        response.status_code = 400
-        return response
+        return ValidationError("No guest data found.")
 
     if guest_user is None:
-        return no_data_found()
+        raise no_data_found()
 
     with transaction.atomic():
         # Check if the guest has any data to import
@@ -182,7 +179,7 @@ def import_data(request):
                 "No guest data found for import attempt for user: %s",
                 account_user.email,
             )
-            return no_data_found()
+            raise no_data_found()
 
         # Check if all the guest user's submissions are accounted for in the choices
         if set(availability_choices.keys()) != set(
@@ -192,15 +189,13 @@ def import_data(request):
                 "Availability choices do not match guest submissions for user: %s",
                 account_user.email,
             )
-            response.data = {
-                "error": {
+            raise ValidationError(
+                {
                     "availability_choices": [
-                        "Availability choices do not match guest submissions.",
+                        "Availability choices do not match guest submissions."
                     ]
                 }
-            }
-            response.status_code = 400
-            return response
+            )
 
         # Transfer event ownership
         UserEvent.objects.filter(user_account=guest_user).update(

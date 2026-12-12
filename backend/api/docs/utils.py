@@ -44,6 +44,10 @@ def get_readable_field_name(field_name):
             return "string"
         case "TimeZoneField":
             return "string"
+        case "CustomCodeField":
+            return "string"
+        case "NewPasswordField":
+            return "string"
         case "RegexField":
             return "string"
         case "UUIDField":

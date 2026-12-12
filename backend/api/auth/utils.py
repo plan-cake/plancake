@@ -4,7 +4,6 @@ from datetime import datetime, timedelta
 from hashlib import sha256
 
 from django.db import transaction
-from rest_framework.response import Response
 
 from api.models import PasswordResetCode
 from api.settings import MAX_VERIFICATION_CODE_ATTEMPTS, PWD_RESET_CODE_EXP_SECONDS
@@ -56,10 +55,6 @@ def generate_verification_code():
     Generates a random 6-digit code.
     """
     return "".join(random.SystemRandom().choices(string.digits, k=6))
-
-
-def invalid_verification_code_response():
-    return Response({"error": {"verification_code": ["Invalid code."]}}, status=400)
 
 
 def attempt_verification_code(queryset, code):
