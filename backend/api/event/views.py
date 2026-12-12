@@ -36,6 +36,7 @@ from api.event.serializers import (
     RequiredCustomCodeSerializer,
 )
 from api.event.utils import (
+    create_url_code,
     event_lookup_prefetch,
     generate_code,
     js_weekday,
@@ -48,7 +49,6 @@ from api.models import (
     EventCalendarTimeslot,
     EventDateTimeslot,
     EventWeekdayTimeslot,
-    UrlCode,
     UserEvent,
 )
 from api.redis_pools import async_pool
@@ -113,7 +113,7 @@ def create_date_event(request):
             date_type=UserEvent.EventType.SPECIFIC,
             time_zone=time_zone,
         )
-        UrlCode.objects.create(url_code=url_code, user_event=new_event)
+        create_url_code(url_code, new_event)
         # Create timeslot objects
         EventDateTimeslot.objects.bulk_create(
             [
@@ -164,7 +164,7 @@ def create_week_event(request):
             date_type=UserEvent.EventType.GENERIC,
             time_zone=time_zone,
         )
-        UrlCode.objects.create(url_code=url_code, user_event=new_event)
+        create_url_code(url_code, new_event)
         # Create timeslot objects
         deduplicated_timeslots = set(
             (js_weekday(ts.weekday()), ts.time()) for ts in timeslots
@@ -222,7 +222,7 @@ def create_calendar_event(request):
             date_type=UserEvent.EventType.CALENDAR,
             time_zone=time_zone,
         )
-        UrlCode.objects.create(url_code=url_code, user_event=new_event)
+        create_url_code(url_code, new_event)
         # Create calendar timeslot objects
         dateslots = set(ts.date() for ts in timeslots)
         EventCalendarTimeslot.objects.bulk_create(

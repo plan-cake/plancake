@@ -49,6 +49,7 @@ from drf_standardized_errors.types import (
     ErrorResponse,
 )
 from rest_framework import exceptions, status
+from rest_framework.status import is_server_error
 
 logger = logging.getLogger("api")
 
@@ -143,7 +144,10 @@ class ApiExceptionHandler(ExceptionHandler):
 
     def report_exception(self, exc, response):
         super().report_exception(exc, response)
-        if not isinstance(self.exc, exceptions.APIException):
+        # Only crashes: deliberate API errors (and Django's `Http404`, which the library
+        # converts to a 404) aren't reported
+        crashed = not isinstance(self.exc, exceptions.APIException)
+        if crashed and is_server_error(response.status_code):
             request = self.context.get("request")
             where = f"{request.method} {request.path}" if request else "unknown"
             if isinstance(self.exc, DatabaseError):
@@ -168,6 +172,16 @@ def exception_json_response(exc: exceptions.APIException) -> JsonResponse:
 def not_found_handler(request, exception=None):
     """Django `handler404`, so unmatched URLs return JSON instead of an HTML page."""
     return exception_json_response(exceptions.NotFound())
+
+
+def bad_request_handler(request, exception=None):
+    """Django `handler400` (e.g. a disallowed Host header), as JSON instead of HTML."""
+    return exception_json_response(exceptions.ParseError("Bad request."))
+
+
+def permission_denied_handler(request, exception=None):
+    """Django `handler403`, as JSON instead of HTML."""
+    return exception_json_response(exceptions.PermissionDenied())
 
 
 def server_error_handler(request):

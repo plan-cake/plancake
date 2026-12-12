@@ -196,7 +196,9 @@ def validate_json_input(serializer_class):
     def decorator(func):
         @functools.wraps(func)
         def wrapper(request, *args, **kwargs):
-            if request.content_type != "application/json":
+            # Ignore parameters like "; charset=utf-8"
+            media_type = request.content_type.split(";")[0].strip().lower()
+            if media_type != "application/json":
                 raise UnsupportedMediaType(
                     request.content_type, detail="Request body must be JSON."
                 )

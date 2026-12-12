@@ -4,8 +4,10 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from django.db import IntegrityError
 from rest_framework.exceptions import ValidationError
 
+from api.errors import ErrorCode
 from api.models import UrlCode, UserEvent
 from api.settings import (
     MAX_CALENDAR_EVENT_DAYS,
@@ -39,6 +41,22 @@ def check_code_available(code):
         pass
 
     return True
+
+
+def create_url_code(url_code, user_event):
+    """
+    Creates the event's `UrlCode`. Call inside the transaction that creates the event.
+
+    The serializer already checked that the code is free, but another request can take
+    it in between. The unique constraint then fails, and this raises a 400, not a 500
+    (rolling back the transaction with the event).
+    """
+    try:
+        UrlCode.objects.create(url_code=url_code, user_event=user_event)
+    except IntegrityError:
+        raise ValidationError(
+            {"custom_code": ["Code unavailable."]}, code=ErrorCode.CODE_UNAVAILABLE
+        )
 
 
 def is_custom_code_available(code):

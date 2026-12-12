@@ -322,8 +322,8 @@ def check_rate_limit(request, throttle_scope: ThrottleScope) -> None:
     raises `RateLimited`, which the exception handler turns into a 429 with a
     `Retry-After` header.
 
-    **Be careful that this error is not caught in a generic exception handler.** It should
-    be uncaught and allowed to propagate past the view function.
+    **Never catch and swallow this error.** Let it propagate, so the exception handler
+    builds the 429 (the auth decorators catch it only to pass it to that handler).
     """
     throttler = PlancakeThrottle(throttle_scope)
     if not throttler.allow_request(request, None):
