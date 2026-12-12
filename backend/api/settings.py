@@ -39,6 +39,7 @@ COOKIE_DOMAIN = None if DEBUG else env("COOKIE_DOMAIN")
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
+    "drf_standardized_errors",
     "api",
 ]
 
@@ -128,7 +129,7 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.JSONRenderer",
     ],
     "DEFAULT_AUTHENTICATION_CLASSES": [],
-    "EXCEPTION_HANDLER": "api.errors.api_exception_handler",
+    "EXCEPTION_HANDLER": "drf_standardized_errors.handler.exception_handler",
     "DEFAULT_THROTTLE_RATES": {
         ThrottleScopes.GLOBAL.key: "300/min",
         ThrottleScopes.USER_ACCOUNT_CREATION.key: "100/min",
@@ -139,6 +140,13 @@ REST_FRAMEWORK = {
         ThrottleScopes.AVAILABILITY_ADD.key: "50/hour",
         ThrottleScopes.CODE_CHECK.key: "10/min",
     },
+}
+
+# Formats every error response; see api/errors.py
+DRF_STANDARDIZED_ERRORS = {
+    "EXCEPTION_HANDLER_CLASS": "api.errors.ApiExceptionHandler",
+    # Return JSON errors for crashes even in DEBUG, instead of Django's debug page
+    "ENABLE_IN_DEBUG_FOR_UNHANDLED_EXCEPTIONS": True,
 }
 
 # Cloudflare Turnstile secret key

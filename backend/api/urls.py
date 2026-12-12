@@ -9,3 +9,8 @@ urlpatterns = [
     path("account/", include("api.account.urls")),
     path("guest-import/", include("api.guest_import.urls")),
 ]
+
+# JSON instead of Django's HTML pages for unmatched URLs and errors outside DRF views.
+# Django only uses these when DEBUG is off; in DEBUG it shows its own debug pages.
+handler404 = "api.errors.not_found_handler"
+handler500 = "api.errors.server_error_handler"
