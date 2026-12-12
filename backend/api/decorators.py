@@ -4,7 +4,7 @@ import logging
 import requests
 from rest_framework import serializers
 from rest_framework.decorators import api_view
-from rest_framework.exceptions import ParseError
+from rest_framework.exceptions import ErrorDetail, UnsupportedMediaType, ValidationError
 from rest_framework.response import Response
 
 from api.errors import InternalError, ServiceUnavailable
@@ -33,7 +33,7 @@ def api_endpoint(method):
 
     def decorator(func):
         # Exceptions aren't caught here: DRF passes them to the EXCEPTION_HANDLER
-        # (`api.errors.api_exception_handler`), which builds the error response.
+        # (`api.errors.ApiExceptionHandler`), which builds the error response.
         @functools.wraps(func)
         def wrapper(request, *args, **kwargs):
             # Currently disabled global rate limit until the auth logic is cleaned up
@@ -133,22 +133,28 @@ def require_account_auth(func):
     return wrapper
 
 
-def fix_choice_field_errors(serializer):
-    errors = serializer.errors
-    # Check if there are any ChoiceFields with invalid choices
-    choice_field_errors = [
-        field_name
-        for field_name in errors
-        if isinstance(serializer.fields[field_name], serializers.ChoiceField)
-        and any("is not a valid choice" in err for err in serializer.errors[field_name])
-    ]
-    # Change the error message to say the valid values
-    for choice_field in choice_field_errors:
-        valid_values = serializer.fields[choice_field].choices
-        errors[choice_field] = [
-            f"Invalid value. Valid values are: {', '.join(valid_values)}"
-        ]
-    return errors
+def raise_serializer_errors(serializer):
+    """
+    Raises the serializer's errors as a `ValidationError`, for the exception handler to
+    format.
+
+    Invalid choices on a top-level `ChoiceField` get a message listing the valid values,
+    instead of DRF's default "is not a valid choice". The `invalid_choice` code is kept.
+    """
+    errors = dict(serializer.errors)
+    for field_name, field_errors in errors.items():
+        field = serializer.fields.get(field_name)
+        if isinstance(field, serializers.ChoiceField) and any(
+            getattr(err, "code", None) == "invalid_choice" for err in field_errors
+        ):
+            valid_values = ", ".join(str(choice) for choice in field.choices)
+            errors[field_name] = [
+                ErrorDetail(
+                    f"Invalid value. Valid values are: {valid_values}",
+                    code="invalid_choice",
+                )
+            ]
+    raise ValidationError(errors)
 
 
 def validate_json_input(serializer_class):
@@ -162,20 +168,13 @@ def validate_json_input(serializer_class):
         @functools.wraps(func)
         def wrapper(request, *args, **kwargs):
             if request.content_type != "application/json":
-                return Response(
-                    {"error": {"general": ["Request body must be JSON."]}},
-                    status=415,
+                raise UnsupportedMediaType(
+                    request.content_type, detail="Request body must be JSON."
                 )
-            try:
-                serializer = serializer_class(data=request.data)
-            except ParseError:
-                return Response(
-                    {"error": {"general": ["Invalid JSON."]}},
-                    status=400,
-                )
+            # Malformed JSON raises DRF's `ParseError` here, which the handler formats
+            serializer = serializer_class(data=request.data)
             if not serializer.is_valid():
-                errors = fix_choice_field_errors(serializer)
-                return Response({"error": errors}, status=400)
+                raise_serializer_errors(serializer)
             request.validated_data = serializer.validated_data
             return func(request, *args, **kwargs)
 
@@ -212,8 +211,7 @@ def validate_query_param_input(serializer_class):
 
             serializer = serializer_class(data=query_dict)
             if not serializer.is_valid():
-                errors = fix_choice_field_errors(serializer)
-                return Response({"error": errors}, status=400)
+                raise_serializer_errors(serializer)
             request.validated_data = serializer.validated_data
             return func(request, *args, **kwargs)
 

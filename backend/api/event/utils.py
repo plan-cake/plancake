@@ -1,22 +1,35 @@
 import random
-import re
 import string
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from rest_framework.exceptions import ValidationError
+
 from api.models import UrlCode, UserEvent
 from api.settings import (
     MAX_CALENDAR_EVENT_DAYS,
     MAX_DATE_TIME_EVENT_DAYS,
-    MAX_URL_CODE_LENGTH,
     RAND_URL_CODE_ATTEMPTS,
     RAND_URL_CODE_LENGTH,
-    URL_CODE_FORMAT_REGEX,
     URL_CODE_TOUCH_INTERVAL_SECONDS,
 )
 from api.utils import prefetch_timeslots
 
+RESERVED_URL_CODES = [
+    "api",
+    "dashboard",
+    "forgot-password",
+    "guest-import",
+    "legal",
+    "login",
+    "new-event",
+    "settings",
+    "reset-password",
+    "register",
+    "verify-email",
+    "version-history",
+]
 
 def check_code_available(code):
     try:
@@ -28,28 +41,8 @@ def check_code_available(code):
     return True
 
 
-def check_custom_code(code):
-    if len(code) > MAX_URL_CODE_LENGTH:
-        return f"Code must be {MAX_URL_CODE_LENGTH} characters or less."
-    if not re.fullmatch(URL_CODE_FORMAT_REGEX, code):
-        return "Code must contain only alphanumeric characters and dashes."
-
-    RESERVED_KEYWORDS = [
-        "api",
-        "dashboard",
-        "forgot-password",
-        "guest-import",
-        "legal",
-        "login",
-        "new-event",
-        "settings",
-        "reset-password",
-        "register",
-        "verify-email",
-        "version-history",
-    ]
-    if code.lower() in RESERVED_KEYWORDS or not check_code_available(code):
-        return "Code unavailable."
+def is_custom_code_available(code):
+    return code.lower() not in RESERVED_URL_CODES and check_code_available(code)
 
 
 ALLOWED_URL_CODE_CHARS = "".join(
@@ -112,6 +105,12 @@ def get_latest_date_local(today_local: date) -> date:
     return date(latest_year, today_local.month, latest_day)
 
 
+def raise_timeslot_errors(messages: list[str]):
+    """Raises a 400 on the `timeslots` field if there are any messages."""
+    if messages:
+        raise ValidationError({"timeslots": messages})
+
+
 def validate_date_timeslots(
     timeslots: list[datetime],
     earliest_date_local: date,
@@ -120,12 +119,12 @@ def validate_date_timeslots(
     editing: bool = False,
 ):
     """
-    Validates timeslots for a date event.
+    Validates timeslots for a date event, raising a `ValidationError` if invalid.
 
     The editing parameter determines the error message given if start_date is too early.
     """
     if not timeslots:
-        return {"timeslots": ["At least one timeslot is required."]}
+        raise_timeslot_errors(["At least one timeslot is required."])
 
     user_tz = ZoneInfo(user_time_zone)
     dates = set()
@@ -141,12 +140,8 @@ def validate_date_timeslots(
         if min_timeslot is None or ts < min_timeslot:
             min_timeslot = ts
 
-    errors = {}
-
-    def add_error(message):
-        if "timeslots" not in errors:
-            errors["timeslots"] = []
-        errors["timeslots"].append(message)
+    errors = []
+    add_error = errors.append
 
     # The earliest date allowed is "today" in the user's local time zone, which is why
     # this uses a time zone conversion instead of UTC
@@ -165,16 +160,16 @@ def validate_date_timeslots(
     if not check_timeslot_times(timeslots):
         add_error("Timeslots must be on 15-minute intervals.")
 
-    return errors
+    raise_timeslot_errors(errors)
 
 
 def validate_weekday_timeslots(timeslots):
+    """Validates timeslots for a week event, raising a `ValidationError` if invalid."""
     if not timeslots:
-        return {"timeslots": ["At least one timeslot is required."]}
+        raise_timeslot_errors(["At least one timeslot is required."])
 
     if not check_timeslot_times(timeslots):
-        return {"timeslots": ["Timeslots must be on 15-minute intervals."]}
-    return {}
+        raise_timeslot_errors(["Timeslots must be on 15-minute intervals."])
 
 
 def validate_calendar_timeslots(
@@ -183,8 +178,13 @@ def validate_calendar_timeslots(
     today_local: date,
     editing: bool = False,
 ):
+    """
+    Validates timeslots for a calendar event, raising a `ValidationError` if invalid.
+
+    The editing parameter determines the error message given if start_date is too early.
+    """
     if not timeslots:
-        return {"timeslots": ["At least one timeslot is required."]}
+        raise_timeslot_errors(["At least one timeslot is required."])
 
     dates = set()
     start_date = None
@@ -196,12 +196,8 @@ def validate_calendar_timeslots(
         if end_date is None or ts.date() > end_date:
             end_date = ts.date()
 
-    errors = {}
-
-    def add_error(message):
-        if "timeslots" not in errors:
-            errors["timeslots"] = []
-        errors["timeslots"].append(message)
+    errors = []
+    add_error = errors.append
 
     # The earliest date allowed is "today" in the user's local time zone, which is why
     # this uses a time zone conversion instead of UTC
@@ -217,7 +213,7 @@ def validate_calendar_timeslots(
     if end_date > get_latest_date_local(today_local):
         add_error("Event cannot end later than the end of this month next year.")
 
-    return errors
+    raise_timeslot_errors(errors)
 
 
 def event_lookup_prefetch(event_code: str):

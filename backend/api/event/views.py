@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from asgiref.sync import sync_to_async
 from django.db import close_old_connections, transaction
 from django.db.models import Q
-from django.http import JsonResponse, StreamingHttpResponse
+from django.http import StreamingHttpResponse
 from redis.asyncio import Redis
 from rest_framework.response import Response
 
@@ -21,7 +21,13 @@ from api.decorators import (
     validate_output,
     validate_query_param_input,
 )
-from api.errors import InternalError
+from api.errors import (
+    EventNotFound,
+    InternalError,
+    NotEventCreator,
+    ServiceUnavailable,
+    exception_json_response,
+)
 from api.event.serializers import (
     EventCodeSerializer,
     EventCreateSerializer,
@@ -30,7 +36,6 @@ from api.event.serializers import (
     RequiredCustomCodeSerializer,
 )
 from api.event.utils import (
-    check_custom_code,
     event_lookup_prefetch,
     generate_code,
     js_weekday,
@@ -70,14 +75,6 @@ from api.utils import (
 logger = logging.getLogger("api")
 
 
-def event_not_found_error():
-    return Response({"error": {"general": ["Event not found."]}}, status=404)
-
-
-def unauthorized_error():
-    return Response({"error": {"general": ["User must be event creator."]}}, status=403)
-
-
 @api_endpoint("POST")
 @require_auth
 @validate_json_input(EventCreateSerializer)
@@ -102,21 +99,10 @@ def create_date_event(request):
     custom_code = request.validated_data.get("custom_code")
 
     user_date_local = datetime.now(ZoneInfo(time_zone)).date()
-    errors = validate_date_timeslots(
-        timeslots, user_date_local, user_date_local, time_zone
-    )
-    if errors.keys():
-        return Response({"error": errors}, status=400)
+    validate_date_timeslots(timeslots, user_date_local, user_date_local, time_zone)
 
-    url_code = None
-    if custom_code:
-        error = check_custom_code(custom_code)
-        if error:
-            return Response({"error": {"custom_code": [error]}}, status=400)
-        url_code = custom_code
-    else:
-        # Generate a random code if not provided
-        url_code = generate_code()
+    # custom_code already checked by serializer
+    url_code = custom_code or generate_code()
 
     check_rate_limit(request, ThrottleScopes.EVENT_CREATION)
 
@@ -164,19 +150,10 @@ def create_week_event(request):
     custom_code = request.validated_data.get("custom_code")
 
     # Some extra input validation
-    errors = validate_weekday_timeslots(timeslots)
-    if errors.keys():
-        return Response({"error": errors}, status=400)
+    validate_weekday_timeslots(timeslots)
 
-    url_code = None
-    if custom_code:
-        error = check_custom_code(custom_code)
-        if error:
-            return Response({"error": {"custom_code": [error]}}, status=400)
-        url_code = custom_code
-    else:
-        # Generate a random code if not provided
-        url_code = generate_code()
+    # The serializer has already checked the custom code; generate one if not provided
+    url_code = custom_code or generate_code()
 
     check_rate_limit(request, ThrottleScopes.EVENT_CREATION)
 
@@ -231,19 +208,10 @@ def create_calendar_event(request):
     custom_code = request.validated_data.get("custom_code")
 
     user_date_local = datetime.now(ZoneInfo(time_zone)).date()
-    errors = validate_calendar_timeslots(timeslots, user_date_local, user_date_local)
-    if errors.keys():
-        return Response({"error": errors}, status=400)
+    validate_calendar_timeslots(timeslots, user_date_local, user_date_local)
 
-    url_code = None
-    if custom_code:
-        error = check_custom_code(custom_code)
-        if error:
-            return Response({"error": {"custom_code": [error]}}, status=400)
-        url_code = custom_code
-    else:
-        # Generate a random code if not provided
-        url_code = generate_code()
+    # The serializer has already checked the custom code; generate one if not provided
+    url_code = custom_code or generate_code()
 
     check_rate_limit(request, ThrottleScopes.EVENT_CREATION)
 
@@ -275,11 +243,7 @@ def check_code(request):
     This is useful for checking a code before creating an event, since an error when
     creating an event will count for the rate limit.
     """
-    custom_code = request.validated_data.get("custom_code")
-    error = check_custom_code(custom_code)
-    if error:
-        return Response({"error": {"custom_code": [error]}}, status=400)
-
+    # The serializer has already checked the code; an invalid one never gets here
     return Response({"message": ["Custom code is valid and available."]}, status=200)
 
 
@@ -300,7 +264,7 @@ def edit_date_event(request):
     time_zone = request.validated_data.get("time_zone")
 
     if not user:
-        return event_not_found_error()
+        raise EventNotFound()
 
     user_date_local = datetime.now(ZoneInfo(time_zone)).date()
     try:
@@ -314,7 +278,7 @@ def edit_date_event(request):
 
             # Check that the user is the creator
             if event.user_account != user:
-                return unauthorized_error()
+                raise NotEventCreator()
 
             # Get the earliest timeslot
             earliest_timeslot = (
@@ -340,11 +304,9 @@ def edit_date_event(request):
             earliest_date_local = user_date_local
             if existing_start_date < user_date_local:
                 earliest_date_local = existing_start_date
-            errors = validate_date_timeslots(
+            validate_date_timeslots(
                 timeslots, earliest_date_local, user_date_local, time_zone, True
             )
-            if errors.keys():
-                return Response({"error": errors}, status=400)
 
             # Update the event object itself
             event.title = title
@@ -369,7 +331,7 @@ def edit_date_event(request):
             EventDateTimeslot.objects.bulk_create(to_add)
 
     except UserEvent.DoesNotExist:
-        return event_not_found_error()
+        raise EventNotFound()
 
     notify_live_update(
         LiveUpdateEvent(
@@ -400,7 +362,7 @@ def edit_week_event(request):
     time_zone = request.validated_data.get("time_zone")
 
     if not user:
-        return event_not_found_error()
+        raise EventNotFound()
 
     try:
         # Do everything inside a transaction to ensure atomicity
@@ -413,11 +375,9 @@ def edit_week_event(request):
 
             # Check that the user is the creator
             if event.user_account != user:
-                return unauthorized_error()
+                raise NotEventCreator()
 
-            errors = validate_weekday_timeslots(timeslots)
-            if errors.keys():
-                return Response({"error": errors}, status=400)
+            validate_weekday_timeslots(timeslots)
 
             # Update the event object itself
             event.title = title
@@ -449,7 +409,7 @@ def edit_week_event(request):
             EventWeekdayTimeslot.objects.bulk_create(to_add)
 
     except UserEvent.DoesNotExist:
-        return event_not_found_error()
+        raise EventNotFound()
 
     notify_live_update(
         LiveUpdateEvent(
@@ -480,7 +440,7 @@ def edit_calendar_event(request):
     time_zone = request.validated_data.get("time_zone")
 
     if not user:
-        return event_not_found_error()
+        raise EventNotFound()
 
     user_date_local = datetime.now(ZoneInfo(time_zone)).date()
     try:
@@ -494,7 +454,7 @@ def edit_calendar_event(request):
 
             # Check that the user is the creator
             if event.user_account != user:
-                return unauthorized_error()
+                raise NotEventCreator()
 
             # Get the earliest timeslot
             earliest_timeslot = (
@@ -516,11 +476,9 @@ def edit_calendar_event(request):
             earliest_date_local = user_date_local
             if existing_start_date < user_date_local:
                 earliest_date_local = existing_start_date
-            errors = validate_calendar_timeslots(
+            validate_calendar_timeslots(
                 timeslots, earliest_date_local, user_date_local, True
             )
-            if errors.keys():
-                return Response({"error": errors}, status=400)
 
             # Update the event object itself
             event.title = title
@@ -545,7 +503,7 @@ def edit_calendar_event(request):
             EventCalendarTimeslot.objects.bulk_create(to_add)
 
     except UserEvent.DoesNotExist:
-        return event_not_found_error()
+        raise EventNotFound()
 
     notify_live_update(
         LiveUpdateEvent(
@@ -572,22 +530,18 @@ def delete_event(request):
     user = request.user
     event_code = request.validated_data.get("event_code")
 
-    NOT_CREATOR_ERROR = Response(
-        {"error": {"general": ["User must be event creator."]}}, status=403
-    )
-
     if not user:
-        return NOT_CREATOR_ERROR
+        raise NotEventCreator()
 
     try:
         event = event_lookup(event_code)
         if event.user_account != user:
-            return NOT_CREATOR_ERROR
+            raise NotEventCreator()
         # This should remove everything with foreign key cascades
         event.delete()
 
     except UserEvent.DoesNotExist:
-        return event_not_found_error()
+        raise EventNotFound()
 
     return Response({"message": ["Event deleted successfully."]}, status=200)
 
@@ -623,7 +577,7 @@ def get_event_details(request):
                 data["timeslots"] = [to_datetime(ts.date) for ts in timeslots]
 
     except UserEvent.DoesNotExist:
-        return event_not_found_error()
+        raise EventNotFound()
 
     return Response(
         {
@@ -672,9 +626,9 @@ async def get_live_updates(request, event_code):
     if global_count > MAX_LIVE_CONNECTIONS_GLOBAL:
         await client.decr(GLOBAL_COUNT)
         await client.aclose()
-        return JsonResponse(
-            {"error": {"general": ["Live updates are currently unavailable."]}},
-            status=503,
+        # Not a DRF view, so the exception handler doesn't run; build the response here
+        return exception_json_response(
+            ServiceUnavailable("Live updates are currently unavailable.")
         )
 
     # Check per-event limit
@@ -683,15 +637,8 @@ async def get_live_updates(request, event_code):
         await client.decr(GLOBAL_COUNT)
         await client.decr(EVENT_COUNT)
         await client.aclose()
-        return JsonResponse(
-            {
-                "error": {
-                    "general": [
-                        "Live updates for this event are currently unavailable."
-                    ]
-                }
-            },
-            status=503,
+        return exception_json_response(
+            ServiceUnavailable("Live updates for this event are currently unavailable.")
         )
 
     async def event_generator():

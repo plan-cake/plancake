@@ -82,9 +82,6 @@ class ErrorCode(StrEnum):
 class InternalError(exceptions.APIException):
     """
     A 500 for a state that should never happen (e.g. an event with no timeslots).
-
-    Log the details before raising; the client only gets a generic 500. A bug that
-    raises on its own doesn't need this, since the handler turns it into a 500 anyway.
     """
 
     default_detail = SERVER_ERROR_MESSAGE
@@ -147,23 +144,24 @@ class ApiExceptionHandler(ExceptionHandler):
                 logger.error("Unhandled exception in %s: %r", where, self.exc)
 
 
-def _error_json_response(error_type, code, detail, status_code) -> JsonResponse:
-    body = ErrorResponse(error_type, [Error(code=code, detail=detail, attr=None)])
-    return JsonResponse(asdict(body), status=status_code)
+def exception_json_response(exc: exceptions.APIException) -> JsonResponse:
+    """
+    The error response for an exception, for code outside a DRF view (Django handlers,
+    plain Django views like SSE streams) where the exception handler doesn't run.
+
+    Only for exceptions with a single message and no field, like `ServiceUnavailable`.
+    """
+    error_type = SERVER_ERROR if exc.status_code >= 500 else CLIENT_ERROR
+    error = Error(code=exc.get_codes(), detail=str(exc.detail), attr=None)
+    body = asdict(ErrorResponse(error_type, [error]))
+    return JsonResponse(body, status=exc.status_code)
 
 
 def not_found_handler(request, exception=None):
     """Django `handler404`, so unmatched URLs return JSON instead of an HTML page."""
-    return _error_json_response(
-        CLIENT_ERROR, "not_found", "Not found.", status.HTTP_404_NOT_FOUND
-    )
+    return exception_json_response(exceptions.NotFound())
 
 
 def server_error_handler(request):
     """Django `handler500`, so errors outside DRF views return JSON instead of HTML."""
-    return _error_json_response(
-        SERVER_ERROR,
-        "error",
-        SERVER_ERROR_MESSAGE,
-        status.HTTP_500_INTERNAL_SERVER_ERROR,
-    )
+    return exception_json_response(InternalError())
