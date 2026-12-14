@@ -10,6 +10,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "check-format": "prettier --check .",
+    "typecheck": "tsc --noEmit",
     "postinstall": "patch-package",
     "build:maintenance": "tailwindcss -i src/styles/maintenance.css -o public/maintenance.css --minify",
     "prebuild": "npm run build:maintenance",
