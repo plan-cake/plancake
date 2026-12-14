@@ -1,3 +1,5 @@
+"use client";
+
 import { Github } from "@thesvg/react";
 import { MailIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
