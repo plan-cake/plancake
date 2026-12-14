@@ -6,8 +6,8 @@ labels: cleanup
 assignees: ""
 ---
 
-**What needs refactoring?**
+### What needs refactoring?
 Describe what in the code needs changing, and how.
 
-**Why?**
+### Why?
 What benefit does this bring to development?
