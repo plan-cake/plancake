@@ -51,7 +51,7 @@ export default function DateRangePresets({
     <div className="flex w-full gap-2">
       <ActionButton
         buttonStyle="semi-transparent"
-        icon={<BroomIcon />}
+        icon={BroomIcon}
         onClick={() => applyPreset([])}
         disabled={dates.size === 0}
         tooltip="Clear Selection"

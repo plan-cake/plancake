@@ -57,7 +57,7 @@ export default function ClientHeader({
             <ThemeButton />
             <LinkButton
               buttonStyle="frosted glass inset"
-              icon={<LayoutDashboardIcon className="h-5 w-5" />}
+              icon={LayoutDashboardIcon}
               href="/dashboard"
               tooltip="Dashboard"
               aria-label="Dashboard"

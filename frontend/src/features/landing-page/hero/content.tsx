@@ -90,13 +90,13 @@ export default function HeroContent() {
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
           <LinkButton
             buttonStyle="primary"
-            icon={<PlusIcon />}
+            icon={PlusIcon}
             label="Start Planning"
             href="/new-event"
           />
           <LinkButton
             buttonStyle="secondary"
-            icon={<LayoutDashboardIcon />}
+            icon={LayoutDashboardIcon}
             label="View Dashboard"
             href="/dashboard"
             className="text-violet"

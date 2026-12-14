@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import * as Toast from "@radix-ui/react-toast";
-import { XIcon } from "lucide-react";
+import { LucideIcon, XIcon } from "lucide-react";
 
 import ProgressBar from "@/features/system-feedback/toast/progress-bar";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
@@ -12,7 +12,7 @@ type BaseToastProps = {
   onOpenChange: (open: boolean) => void;
   title: string | undefined;
   message: string;
-  icon: React.ReactNode;
+  icon: LucideIcon;
   backgroundColor?: string;
   textColor?: string;
   duration?: number;
@@ -26,7 +26,7 @@ export default function BaseToast({
   onOpenChange,
   title,
   message,
-  icon,
+  icon: Icon,
   backgroundColor,
   textColor,
   duration = 5000,
@@ -130,7 +130,9 @@ export default function BaseToast({
         aria-hidden={isMobile && stackIndex > 0}
       >
         <div className="flex items-center gap-4">
-          <div className="z-10 flex items-center justify-center">{icon}</div>
+          <div className="z-10 flex items-center justify-center">
+            <Icon className="col-start-1 row-span-2 h-5 w-5" />
+          </div>
 
           <div className="z-10 flex flex-col gap-1">
             <Toast.Title className="text-sm font-semibold leading-none">

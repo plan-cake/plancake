@@ -1,5 +1,6 @@
 import { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
+import { LucideIcon } from "lucide-react";
 import { Options } from "react-hotkeys-hook";
 
 import { TooltipSide } from "@/features/system-feedback/tooltip/base";
@@ -65,10 +66,8 @@ export type BaseButtonProps = {
   buttonStyle: ButtonStyle;
   /**
    * The icon to display in the button.
-   *
-   * Should not include a className prop for styling, since it will be overridden.
    */
-  icon?: ReactNode;
+  icon?: LucideIcon;
   /**
    * The text label of the button.
    *
@@ -155,7 +154,7 @@ type CommonButtonProps = {
   /** @inheritdoc BaseButtonProps */
   buttonStyle: ButtonStyle;
   /** @inheritdoc BaseButtonProps */
-  icon?: ReactNode;
+  icon?: LucideIcon;
   /** @inheritdoc BaseButtonProps */
   label?: string;
   /** @inheritdoc BaseButtonProps */

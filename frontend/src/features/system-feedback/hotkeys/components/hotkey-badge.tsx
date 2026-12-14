@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, ReactElement, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   ArrowBigUpIcon,
@@ -12,6 +12,7 @@ import {
   CommandIcon,
   CornerDownLeftIcon,
   DeleteIcon,
+  LucideIcon,
   OptionIcon,
   SpaceIcon,
 } from "lucide-react";
@@ -20,18 +21,18 @@ import { useShortcuts } from "@/features/system-feedback/hotkeys/context";
 import { cn } from "@/lib/utils/classname";
 import { isAppleOs } from "@/lib/utils/is-apple-os";
 
-const KEY_ICONS: Record<string, React.ReactNode> = {
-  shift: <ArrowBigUpIcon />,
-  option: <OptionIcon />,
-  enter: <CornerDownLeftIcon />,
-  backspace: <DeleteIcon />,
-  tab: <ArrowRightToLineIcon />,
-  space: <SpaceIcon />,
-  command: <CommandIcon />,
-  arrowup: <ArrowUpIcon />,
-  arrowdown: <ArrowDownIcon />,
-  arrowleft: <ArrowLeftIcon />,
-  arrowright: <ArrowRightIcon />,
+const KEY_ICONS: Record<string, LucideIcon> = {
+  shift: ArrowBigUpIcon,
+  option: OptionIcon,
+  enter: CornerDownLeftIcon,
+  backspace: DeleteIcon,
+  tab: ArrowRightToLineIcon,
+  space: SpaceIcon,
+  command: CommandIcon,
+  arrowup: ArrowUpIcon,
+  arrowdown: ArrowDownIcon,
+  arrowleft: ArrowLeftIcon,
+  arrowright: ArrowRightIcon,
 };
 
 const KEY_ABBREVS: Record<string, string> = {
@@ -100,10 +101,8 @@ function HotkeySegment({
 
   let content;
   if (KEY_ICONS.hasOwnProperty(displayKey)) {
-    content = cloneElement(
-      KEY_ICONS[displayKey] as ReactElement<{ className: string }>,
-      { className: "h-3.5 w-3.5" },
-    );
+    const Icon = KEY_ICONS[displayKey];
+    content = <Icon className="h-3.5 w-3.5" />;
   } else {
     content =
       KEY_ABBREVS[displayKey] ||

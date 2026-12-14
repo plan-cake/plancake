@@ -1,5 +1,5 @@
 import { Github } from "@thesvg/react";
-import { PlusIcon, MailIcon } from "lucide-react";
+import { MailIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 
 import LinkText from "@/components/link-text";
@@ -67,7 +67,7 @@ export default function Footer() {
         <div className="relative flex justify-center">
           <LinkButton
             buttonStyle="primary"
-            icon={<PlusIcon />}
+            icon={PlusIcon}
             label="Start Planning"
             href="/new-event"
           />
