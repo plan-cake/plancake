@@ -25,4 +25,4 @@ If applicable, add screenshots to help explain your problem.
 ### Environment
 - Platform: [e.g. desktop, mobile]
 - OS: [e.g. Windows, iOS]
-- Browser [e.g. Chrome, Safari]
+- Browser: [e.g. Chrome, Safari]
