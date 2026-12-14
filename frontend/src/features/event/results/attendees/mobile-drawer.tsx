@@ -70,7 +70,7 @@ export default function AttendeesDrawer({
   const paintingButton = (
     <ActionButton
       buttonStyle="primary"
-      icon={<SquarePenIcon />}
+      icon={SquarePenIcon}
       label={(currentUser ? "Edit" : "Add") + " Availability"}
       onClick={() => {
         doViewTransition(`/${eventCode}/painting`, GRID_ID_SELECTOR);
@@ -92,7 +92,7 @@ export default function AttendeesDrawer({
           buttonStyle={
             areFiltersActive ? "bordered semi-transparent" : "semi-transparent"
           }
-          icon={<SlidersHorizontalIcon />}
+          icon={SlidersHorizontalIcon}
           aria-label="View Options"
         />
       }
@@ -107,7 +107,7 @@ export default function AttendeesDrawer({
       trigger={
         <EmptyButton
           buttonStyle="semi-transparent"
-          icon={<ShareIcon />}
+          icon={ShareIcon}
           aria-label="Share Event"
         />
       }

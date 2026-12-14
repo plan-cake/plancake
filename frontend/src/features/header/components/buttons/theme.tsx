@@ -23,7 +23,7 @@ export default function ThemeButton() {
       trigger={
         <EmptyButton
           buttonStyle="frosted glass inset"
-          icon={<SunMoonIcon />}
+          icon={SunMoonIcon}
           aria-label="Choose Site Theme"
           tooltip="Theme"
         />

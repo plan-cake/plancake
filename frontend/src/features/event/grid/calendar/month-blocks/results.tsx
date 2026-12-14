@@ -40,13 +40,11 @@ export default function ResultsMonthBlock({
 
         // icon
         const icon =
-          highestMatchCount > 1 && matchCount === highestMatchCount ? (
-            highestMatchCount === numParticipants ? (
-              <ThumbsUpIcon />
-            ) : (
-              <CircleSmallIcon />
-            )
-          ) : undefined;
+          highestMatchCount > 1 && matchCount === highestMatchCount
+            ? highestMatchCount === numParticipants
+              ? ThumbsUpIcon
+              : CircleSmallIcon
+            : undefined;
 
         return {
           dayClasses,

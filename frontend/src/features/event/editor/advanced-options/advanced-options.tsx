@@ -22,9 +22,7 @@ export default function AdvancedOptions(props: AdvancedOptionsProps) {
   const button = (
     <EmptyButton
       buttonStyle="semi-transparent"
-      icon={
-        hasErrors ? <TriangleAlertIcon strokeWidth={2} /> : <Settings2Icon />
-      }
+      icon={hasErrors ? TriangleAlertIcon : Settings2Icon}
       label="Advanced Options"
       hotkey={{
         type: "shortcut",

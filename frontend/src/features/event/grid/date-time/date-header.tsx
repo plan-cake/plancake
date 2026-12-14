@@ -117,7 +117,7 @@ export default function DateHeader({
         <div className="flex items-center justify-between gap-4 px-2 pt-2 md:justify-center">
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<ChevronLeftIcon />}
+            icon={ChevronLeftIcon}
             onClick={() => paginate(-1)}
             aria-label="Previous Page"
             tooltip="Previous Page"
@@ -152,7 +152,7 @@ export default function DateHeader({
 
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<ChevronRightIcon />}
+            icon={ChevronRightIcon}
             onClick={() => paginate(1)}
             aria-label="Next Page"
             tooltip="Next Page"

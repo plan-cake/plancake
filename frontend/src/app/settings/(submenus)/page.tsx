@@ -117,7 +117,7 @@ export default function Page() {
               <ActionButton
                 type="submit"
                 buttonStyle="primary"
-                icon={<CheckIcon />}
+                icon={CheckIcon}
                 onClick={async () => await applyDefaultName()}
               />
             </div>

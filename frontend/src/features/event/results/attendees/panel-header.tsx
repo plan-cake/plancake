@@ -163,7 +163,7 @@ export default function PanelHeader({
         <div className="space-x-2">
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<Undo2Icon />}
+            icon={Undo2Icon}
             onClick={clearSelectedParticipants}
             disabled={!hasSelection}
             hotkey={hasSelection ? { keys: "c", type: "shortcut" } : undefined}
@@ -178,7 +178,7 @@ export default function PanelHeader({
           {isCreator && (
             <ActionButton
               buttonStyle="semi-transparent"
-              icon={isRemoving ? <CheckIcon /> : <EraserIcon />}
+              icon={isRemoving ? CheckIcon : EraserIcon}
               onClick={toggleRemoving}
               aria-label={isRemoving ? "Stop Removing" : "Remove Attendees"}
               tooltip={isRemoving ? "Stop Removing" : "Remove Attendees"}
@@ -197,7 +197,7 @@ export default function PanelHeader({
           {showSelfRemove && (
             <ActionButton
               buttonStyle="semi-transparent"
-              icon={<DoorOpenIcon />}
+              icon={DoorOpenIcon}
               onClick={() => {
                 promptRemove(currentUser);
               }}

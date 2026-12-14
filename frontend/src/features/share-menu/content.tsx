@@ -26,7 +26,7 @@ export default function ShareMenuContent({
     typeof navigator !== "undefined" && navigator.share ? (
       <ActionButton
         buttonStyle="primary"
-        icon={<ShareIcon />}
+        icon={ShareIcon}
         label="Share"
         onClick={async () => {
           try {
@@ -62,7 +62,7 @@ export default function ShareMenuContent({
   const copyButton = (
     <ActionButton
       buttonStyle="secondary"
-      icon={<CopyIcon />}
+      icon={CopyIcon}
       label="Copy Link"
       onClick={copyToClipboard}
     />
@@ -85,7 +85,7 @@ export default function ShareMenuContent({
         </AnimatePresence>
         <ActionButton
           buttonStyle="semi-transparent"
-          icon={<QrCodeIcon />}
+          icon={QrCodeIcon}
           label={`${qrCodeShown ? "Hide" : "Show"} QR Code`}
           onClick={() => setQrCodeShown(!qrCodeShown)}
         />

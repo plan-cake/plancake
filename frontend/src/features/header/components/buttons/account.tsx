@@ -43,7 +43,7 @@ export default function AccountButton({
   const signOutButton = (
     <ActionButton
       buttonStyle="frosted glass inset"
-      icon={<LogOutIcon />}
+      icon={LogOutIcon}
       label="Sign Out"
       onClick={signOut}
       loadOnSuccess
@@ -53,7 +53,7 @@ export default function AccountButton({
   const accountSettingsButton = (
     <LinkButton
       buttonStyle="frosted glass inset"
-      icon={<SettingsIcon />}
+      icon={SettingsIcon}
       label="Account Settings"
       href="/settings"
     />
@@ -68,7 +68,7 @@ export default function AccountButton({
         <EmptyButton
           className="relative z-10"
           buttonStyle="frosted glass inset"
-          icon={<UserIcon />}
+          icon={UserIcon}
           aria-label="Account Menu"
           tooltip="Account"
         />

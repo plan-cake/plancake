@@ -1,6 +1,6 @@
-import { cloneElement, ReactElement, useEffect, useRef, useState } from "react";
+import { cloneElement, useEffect, useRef, useState } from "react";
 
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, LucideIcon } from "lucide-react";
 
 import { FloatingDrawer } from "@/features/drawer";
 import { DrawerProps } from "@/features/selector/types";
@@ -55,10 +55,7 @@ export default function SelectorDrawer<TValue extends string | number | null>({
     }
   }, [open]);
 
-  const sizedIcon = (icon: React.ReactNode) =>
-    cloneElement(icon as ReactElement<{ className: string }>, {
-      className: "h-4.5 w-4.5",
-    });
+  const sizedIcon = (Icon: LucideIcon) => <Icon className="h-4.5 w-4.5" />;
 
   return (
     <FloatingDrawer

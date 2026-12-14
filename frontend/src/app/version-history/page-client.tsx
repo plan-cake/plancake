@@ -1,5 +1,5 @@
 "use client";
-import { cloneElement, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import * as Collapsible from "@radix-ui/react-collapsible";
 import {
@@ -8,6 +8,7 @@ import {
   ChevronRightIcon,
   ListChevronsDownUpIcon,
   ListChevronsUpDownIcon,
+  LucideIcon,
   PlusCircleIcon,
   WrenchIcon,
 } from "lucide-react";
@@ -91,19 +92,13 @@ export default function ClientPage({
         <div className="flex justify-between">
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={
-              allExpanded ? (
-                <ListChevronsDownUpIcon />
-              ) : (
-                <ListChevronsUpDownIcon />
-              )
-            }
+            icon={allExpanded ? ListChevronsDownUpIcon : ListChevronsUpDownIcon}
             label={allExpanded ? "Collapse All" : "Expand All"}
             onClick={handleToggleAll}
           />
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<ArrowDownIcon />}
+            icon={ArrowDownIcon}
             label="Scroll to Latest"
             shrinkOnMobile
             onClick={() => {
@@ -336,40 +331,29 @@ function ChangeList({
     <ul className="flex flex-col gap-1">
       <ChangeSection
         title="Added"
-        icon={<PlusCircleIcon />}
+        icon={PlusCircleIcon}
         changes={versionData.added}
       />
       <ChangeSection
         title="Changed"
-        icon={<WrenchIcon />}
+        icon={WrenchIcon}
         changes={versionData.changed}
       />
-      <ChangeSection
-        title="Fixed"
-        icon={<BugIcon />}
-        changes={versionData.fixed}
-      />
+      <ChangeSection title="Fixed" icon={BugIcon} changes={versionData.fixed} />
     </ul>
   );
 }
 
 function ChangeSection({
   title,
-  icon,
+  icon: Icon,
   changes,
 }: {
   title: string;
-  icon: React.ReactNode;
+  icon: LucideIcon;
   changes: string[];
 }) {
   if (changes.length === 0) return null;
-
-  const iconElement = cloneElement(
-    icon as React.ReactElement<{ className: string }>,
-    {
-      className: "h-3.5 w-3.5 shrink-0",
-    },
-  );
 
   return (
     <div>
@@ -377,7 +361,9 @@ function ChangeSection({
       <div className="flex flex-col gap-1">
         {changes.map((change) => (
           <li key={change} className="flex items-start gap-2">
-            <div className="mt-[3px]">{iconElement}</div>
+            <div className="mt-[3px]">
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+            </div>
             <div className="leading-tight">{change}</div>
           </li>
         ))}

@@ -1,8 +1,9 @@
 "use client";
 
-import { cloneElement, memo } from "react";
+import { memo } from "react";
 
 import { parse } from "date-fns";
+import { LucideIcon } from "lucide-react";
 
 import { CalendarGridDayDisplay } from "@/features/event/grid/calendar/types";
 import { cn } from "@/lib/utils/classname";
@@ -22,7 +23,7 @@ export interface CalendarDayProps {
   backgroundColor: string;
   rightBorder: boolean;
 
-  icon?: React.ReactElement;
+  icon?: LucideIcon;
 
   dayClasses?: string;
 
@@ -46,20 +47,11 @@ function CalendarDay({
   numRows,
   backgroundColor,
   rightBorder,
-  icon,
+  icon: Icon,
   dayClasses = "",
   clearHoveredSlot,
   ...eventHandlers
 }: CalendarDayProps) {
-  if (icon) {
-    icon = cloneElement(icon as React.ReactElement<{ className: string }>, {
-      className: cn(
-        (icon as React.ReactElement<{ className: string }>).props.className,
-        "h-4 w-4",
-      ),
-    });
-  }
-
   const borderClasses = isHovered
     ? "border-none"
     : cn(
@@ -127,7 +119,11 @@ function CalendarDay({
         className="flex h-full w-full flex-col justify-between p-2"
       >
         <span className="text-left leading-none">{dayNum}</span>
-        {!!icon && <div className="flex w-full justify-end">{icon}</div>}
+        {!!Icon && (
+          <div className="flex w-full justify-end">
+            <Icon className="h-4 w-4" />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -100,7 +100,7 @@ export default function KebabMenu({
         ) : (
           <EmptyButton
             buttonStyle="semi-transparent"
-            icon={<EllipsisVerticalIcon />}
+            icon={EllipsisVerticalIcon}
           />
         )}
       </div>
@@ -127,7 +127,7 @@ export default function KebabMenu({
             ) : (
               <EmptyButton
                 buttonStyle="semi-transparent"
-                icon={<EllipsisVerticalIcon />}
+                icon={EllipsisVerticalIcon}
               />
             )}
           </motion.div>

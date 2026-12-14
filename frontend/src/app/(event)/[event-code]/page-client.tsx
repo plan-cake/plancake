@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -148,7 +148,7 @@ function EventResults({ eventData }: { eventData: EventInformation }) {
   const paintingButton = (
     <ActionButton
       buttonStyle="primary"
-      icon={<SquarePenIcon />}
+      icon={SquarePenIcon}
       label={(currentUser ? "Edit" : "Add") + " Availability"}
       onClick={() => {
         doViewTransition(`/${eventCode}/painting`, GRID_ID_SELECTOR);
@@ -164,7 +164,7 @@ function EventResults({ eventData }: { eventData: EventInformation }) {
   const editButton = (buttonStyle: HeaderButtonStyle, desktop: boolean) => (
     <LinkButton
       buttonStyle={buttonStyle}
-      icon={<PencilIcon />}
+      icon={PencilIcon}
       label="Edit Event"
       href={`/${eventCode}/edit`}
       hotkey={
@@ -185,7 +185,7 @@ function EventResults({ eventData }: { eventData: EventInformation }) {
       trigger={
         <EmptyButton
           buttonStyle="secondary"
-          icon={<ShareIcon />}
+          icon={ShareIcon}
           label="Share Event"
           hotkey={{
             keys: "s",
