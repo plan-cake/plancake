@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export function generateMetadata(): Metadata {
   return {
-    ...constructMetadata("Dashboard", "View all your events on Plancake!"),
+    ...constructMetadata("Dashboard", "View all your events on Plancake."),
     robots: { index: false },
   };
 }
