@@ -4,7 +4,11 @@ import { NextRequest, NextResponse } from "next/server";
 const protectedRoutes = ["/settings", "/guest-import"];
 
 // Paths that stay reachable while maintenance mode is on
-const maintenanceFiles = ["/maintenance.html", "/maintenance.css"];
+const maintenanceFiles = [
+  "/maintenance.html",
+  "/maintenance.css",
+  "/robots.txt",
+];
 
 /**
  * Maintenance mode is toggled with the `maintenance_mode` key in Vercel Global Config, so
