@@ -13,7 +13,10 @@ import { getSession } from "@/lib/utils/get-session";
 export const dynamic = "force-dynamic";
 
 export function generateMetadata(): Metadata {
-  return constructMetadata("Dashboard", "View all your events on Plancake!");
+  return {
+    ...constructMetadata("Dashboard", "View all your events on Plancake!"),
+    robots: { index: false },
+  };
 }
 
 export default async function Page() {
