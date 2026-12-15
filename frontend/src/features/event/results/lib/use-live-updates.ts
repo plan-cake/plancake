@@ -34,6 +34,20 @@ export function useLiveUpdates(
 
   const { addToast, removeToast } = useToast();
 
+  // Keep the handlers in a ref so we don't reconnect every time the results data changes
+  const handlersRef = useRef({
+    liveAddParticipant,
+    liveUpdateParticipant,
+    liveRemoveParticipant,
+  });
+  useEffect(() => {
+    handlersRef.current = {
+      liveAddParticipant,
+      liveUpdateParticipant,
+      liveRemoveParticipant,
+    };
+  }, [liveAddParticipant, liveUpdateParticipant, liveRemoveParticipant]);
+
   // Handle idle timeout and reconnection
   useEffect(() => {
     if (liveUpdatesStopped) return;
@@ -152,10 +166,10 @@ export function useLiveUpdates(
           const data = JSON.parse(msg.data) as LiveUpdateEvent;
           switch (data.action) {
             case "add":
-              liveAddParticipant(data);
+              handlersRef.current.liveAddParticipant(data);
               break;
             case "update": {
-              const updated = liveUpdateParticipant(data);
+              const updated = handlersRef.current.liveUpdateParticipant(data);
               const subject = data.is_you ? "You" : data.display_name;
               const pronoun = data.is_you ? "your" : "their";
               if (updated) {
@@ -164,7 +178,7 @@ export function useLiveUpdates(
               break;
             }
             case "remove":
-              liveRemoveParticipant(data);
+              handlersRef.current.liveRemoveParticipant(data);
               break;
             case "event_edit":
               addToast(
@@ -222,9 +236,6 @@ export function useLiveUpdates(
   }, [
     addToast,
     eventCode,
-    liveAddParticipant,
-    liveUpdateParticipant,
-    liveRemoveParticipant,
     liveUpdatesStopped,
     liveUpdatesPaused,
     reconnectKey,
