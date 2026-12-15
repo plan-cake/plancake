@@ -22,6 +22,16 @@ export function useLiveUpdates(
   const idleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleToastRef = useRef<number | null>(null);
 
+  // RETRY LOGIC
+  // Incremented to force a new connection
+  const [reconnectKey, setReconnectKey] = useState(0);
+  // Whether the page was hidden at some point since the connection opened
+  const wasHiddenRef = useRef(false);
+  // Whether a silent reconnect has been used since the last successful connection
+  const hasRetriedRef = useRef(false);
+  // Whether a reconnect is waiting for the page to become visible
+  const pendingReconnectRef = useRef(false);
+
   const { addToast, removeToast } = useToast();
 
   // Handle idle timeout and reconnection
@@ -81,6 +91,29 @@ export function useLiveUpdates(
     };
   }, [liveUpdatesStopped, liveUpdatesPaused, router, addToast, removeToast]);
 
+  // Track when the page is hidden, and run any reconnect that was waiting for the page
+  // to become visible again
+  useEffect(() => {
+    if (liveUpdatesStopped) return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        wasHiddenRef.current = true;
+        return;
+      }
+      if (pendingReconnectRef.current) {
+        pendingReconnectRef.current = false;
+        router.refresh();
+        setReconnectKey((key) => key + 1);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [liveUpdatesStopped, router]);
+
   useEffect(() => {
     if (liveUpdatesStopped) return;
     if (liveUpdatesPaused) return;
@@ -93,7 +126,10 @@ export function useLiveUpdates(
         signal: ctrl.signal,
         credentials: "include",
         async onopen(response) {
-          if (!response.ok) {
+          if (response.ok) {
+            wasHiddenRef.current = document.hidden;
+            hasRetriedRef.current = false;
+          } else {
             if (response.status === 503) {
               const errorData = await response.json();
               addToast(
@@ -147,6 +183,23 @@ export function useLiveUpdates(
           }
         },
         onerror(err) {
+          // Prevent automatic retry
+          ctrl.abort();
+
+          // The connection most likely dropped while the page was in the background
+          // (e.g. a mobile browser suspending the app), so reconnect quietly once. If
+          // still hidden, wait until the page is visible, since it'd just fail again.
+          if (wasHiddenRef.current && !hasRetriedRef.current) {
+            hasRetriedRef.current = true;
+            if (document.hidden) {
+              pendingReconnectRef.current = true;
+            } else {
+              router.refresh();
+              setReconnectKey((key) => key + 1);
+            }
+            throw err;
+          }
+
           setliveUpdatesStopped(true);
           addToast(
             "info",
@@ -155,10 +208,10 @@ export function useLiveUpdates(
               isPersistent: true,
             },
           );
-          // Prevent automatic retry
-          ctrl.abort();
           throw err;
         },
+        // Keep the connection open while hidden, so switching windows on desktop
+        // doesn't reconnect and refresh. Dropped connections are handled in onerror.
         openWhenHidden: true,
       },
     );
@@ -174,5 +227,7 @@ export function useLiveUpdates(
     liveRemoveParticipant,
     liveUpdatesStopped,
     liveUpdatesPaused,
+    reconnectKey,
+    router,
   ]);
 }
