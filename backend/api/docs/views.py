@@ -26,7 +26,7 @@ class DocsSerializer(serializers.Serializer):
 
 @api_endpoint("GET")
 @validate_output(DocsSerializer)
-def get_docs(request):
+def get_docs(_):
     """
     Dynamically generates documentation for all API endpoints. Returns a list of endpoints
     with their paths, allowed methods, descriptions, input specifications, authentication
