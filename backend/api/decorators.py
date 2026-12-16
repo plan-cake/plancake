@@ -251,9 +251,11 @@ def validate_error_format(data, input_serializer_class):
 
     if not isinstance(data, dict):
         log_error_msg_error("Response must be a dictionary.")
+        return
 
     if "error" not in data or not isinstance(data["error"], dict):
         log_error_msg_error("Response must contain an 'error' dictionary.")
+        return
 
     if input_serializer_class:
         for field_name, value in data["error"].items():
