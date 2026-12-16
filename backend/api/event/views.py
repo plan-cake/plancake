@@ -8,6 +8,7 @@ from asgiref.sync import sync_to_async
 from django.db import close_old_connections, transaction
 from django.db.models import Q
 from django.http import JsonResponse, StreamingHttpResponse
+from django.views.decorators.http import require_GET
 from redis.asyncio import Redis
 from rest_framework.response import Response
 
@@ -645,6 +646,7 @@ def get_event_details(request):
     )
 
 
+@require_GET
 async def get_live_updates(request, event_code):
     """
     Creates an SSE connection that streams live updates for an event, identified by its
