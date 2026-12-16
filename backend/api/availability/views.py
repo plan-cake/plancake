@@ -229,8 +229,8 @@ def check_display_name(request):
 
     If the name is used by the current user, it will be considered available.
 
-    Similarly to the "check_custom_code" endpoint, this should be called before trying to
-    add availability to avoid errors and rate limits.
+    This should be called before trying to add availability to avoid errors and rate
+    limits.
     """
     user = request.user
     event_code = request.validated_data.get("event_code")
@@ -353,8 +353,6 @@ def get_all_availability(request):
 
     The "user_display_name" field is the display name of the current user. If the user
     has not participated in the event, this will be null.
-
-    The "is_creator" field indicates whether the current user is the creator of the event.
     """
     user = request.user
     event_code = request.validated_data.get("event_code")

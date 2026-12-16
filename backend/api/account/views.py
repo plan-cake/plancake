@@ -83,7 +83,7 @@ def get_active_sessions(request):
     Retrieves all active sessions for the authenticated user account, with device and
     client info when available.
 
-    The current session is included and marked with `is_current` set to `true`.
+    The session that made the request is returned in its own property.
     """
     user = request.user
     sessions = UserSession.objects.filter(
