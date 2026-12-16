@@ -55,8 +55,8 @@ def api_endpoint(method):
         metadata.method = method
         drf_view.metadata = metadata
         # Check if the endpoint has an output serializer
-        if not metadata.output_serializer_class:
-            logger.warning(
+        if not hasattr(func, "output_serializer_class"):
+            logger.error(
                 "No output serializer defined for function: %s",
                 func.__name__,
             )
@@ -187,11 +187,10 @@ def validate_json_input(serializer_class):
                 errors = fix_choice_field_errors(serializer)
                 return Response({"error": errors}, status=400)
             request.validated_data = serializer.validated_data
+            # Used in the output serializer to check error format
+            request.input_serializer_class = serializer_class
             return func(request, *args, **kwargs)
 
-        metadata = get_metadata(wrapper)
-        metadata.input_type = "JSON Body"
-        metadata.input_serializer_class = serializer_class
         return wrapper
 
     return decorator
@@ -225,11 +224,10 @@ def validate_query_param_input(serializer_class):
                 errors = fix_choice_field_errors(serializer)
                 return Response({"error": errors}, status=400)
             request.validated_data = serializer.validated_data
+            # Used in the output serializer to check error format
+            request.input_serializer_class = serializer_class
             return func(request, *args, **kwargs)
 
-        metadata = get_metadata(wrapper)
-        metadata.input_type = "Query Parameters"
-        metadata.input_serializer_class = serializer_class
         return wrapper
 
     return decorator
@@ -300,7 +298,7 @@ def validate_output(serializer_class):
                         return generic_error_response()
                 else:
                     validate_error_format(
-                        response.data, get_metadata(wrapper).input_serializer_class
+                        response.data, getattr(request, "input_serializer_class", None)
                     )
                     # If the format is bad, just print errors to the log and move on
                     # We don't want errors causing errors to cause problems in prod
@@ -309,7 +307,8 @@ def validate_output(serializer_class):
                 logger.critical("Response is not a valid Response object.")
                 return generic_error_response()
 
-        get_metadata(wrapper).output_serializer_class = serializer_class
+        # Lets @api_endpoint validate that every endpoint has an output serializer
+        wrapper.output_serializer_class = serializer_class
         return wrapper
 
     return decorator
