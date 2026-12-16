@@ -156,12 +156,12 @@ As said before, just follow existing code and you'll be fine.
 
 Here at Plancake Industries, we think good documentation is the secret to younger-looking skin.
 
-There are two aspects to this:
+There are two aspects of this:
 
 - Inline comments - Eliminate wrinkles
 - Docstrings - Keep your skin clear
 
-The utility of inline comments should be obvious. It helps you understand your code when you forget how it works after just one week. It also allows anyone curious enough to poke around your code and figure out what's going on when you write a disgusting one-liner.
+The utility of documentation should be obvious. It helps you understand your code when you forget how it works after just one week. It also allows anyone curious enough to poke around your code and figure out what's going on when you write a disgusting one-liner.
 
 _Just remember, well-documented code could keep you looking 20 at 80!_<sup>[Citation needed.]</sup>
 

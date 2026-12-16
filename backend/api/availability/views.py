@@ -229,8 +229,7 @@ def check_display_name(request):
 
     If the name is used by the current user, it will be considered available.
 
-    This should be called before trying to add availability to avoid errors and rate
-    limits.
+    This should be called before trying to add availability to avoid errors.
     """
     user = request.user
     event_code = request.validated_data.get("event_code")
@@ -348,8 +347,9 @@ def get_all_availability(request):
     """
     Gets the availability submitted by all event participants.
 
-    The response format is a dictionary of arrays. The keys are timeslots (in ISO format)
-    and the values are arrays of the display names of available users for that timeslot.
+    The response includes a list of participants and a dictionary of arrays. In the
+    dictionary, the keys are timeslots (in ISO format) and the values are arrays of
+    available participants for that timeslot.
 
     The "user_display_name" field is the display name of the current user. If the user
     has not participated in the event, this will be null.

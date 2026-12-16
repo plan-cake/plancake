@@ -283,8 +283,7 @@ def check_code(request):
     """
     Checks if a custom code is valid and available, and returns an error if not.
 
-    This is useful for checking a code before creating an event, since an error when
-    creating an event will count for the rate limit.
+    Useful to avoid errors when actually trying to create the event.
     """
     custom_code = request.validated_data.get("custom_code")
     error = check_custom_code(custom_code)
