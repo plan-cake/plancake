@@ -45,33 +45,6 @@ from api.settings import (
 logger = logging.getLogger("api")
 
 
-class APIMetadata:
-    """
-    Holds metadata to be used for documentation.
-    """
-
-    def __init__(self):
-        self.method = None
-        self.input_type = None
-        self.input_serializer_class = None
-        self.output_serializer_class = None
-        self.rate_limit = None
-        self.min_auth_required = None
-        self.captcha_required = False
-
-
-def get_metadata(func):
-    """
-    For use with documentation.
-
-    Returns the APIMetadata class for the provided function, to be added to. If it doesn't
-    exist, one will be created.
-    """
-    if not hasattr(func, "metadata"):
-        func.metadata = APIMetadata()
-    return func.metadata
-
-
 def get_session(token):
     """
     Retrieves a session (and the associated user account) by its token, ensuring it is

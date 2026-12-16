@@ -8,6 +8,7 @@ from asgiref.sync import sync_to_async
 from django.db import close_old_connections, transaction
 from django.db.models import Q
 from django.http import JsonResponse, StreamingHttpResponse
+from django.views.decorators.http import require_GET
 from redis.asyncio import Redis
 from rest_framework.response import Response
 
@@ -16,7 +17,6 @@ from api.decorators import (
     check_auth,
     require_auth,
     require_captcha,
-    sse_endpoint,
     validate_json_input,
     validate_output,
     validate_query_param_input,
@@ -284,8 +284,7 @@ def check_code(request):
     """
     Checks if a custom code is valid and available, and returns an error if not.
 
-    This is useful for checking a code before creating an event, since an error when
-    creating an event will count for the rate limit.
+    Useful to avoid errors when actually trying to create the event.
     """
     custom_code = request.validated_data.get("custom_code")
     error = check_custom_code(custom_code)
@@ -647,7 +646,7 @@ def get_event_details(request):
     )
 
 
-@sse_endpoint("GET")
+@require_GET
 async def get_live_updates(request, event_code):
     """
     Creates an SSE connection that streams live updates for an event, identified by its

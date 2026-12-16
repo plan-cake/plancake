@@ -20,7 +20,6 @@ from api.utils import (
     finalize_auth_response,
     generic_error_response,
     get_client_ip_address,
-    get_metadata,
 )
 
 logger = logging.getLogger("api")
@@ -51,12 +50,9 @@ def api_endpoint(method):
                 return generic_error_response()
 
         drf_view = api_view([method])(wrapper)
-        metadata = get_metadata(func)
-        metadata.method = method
-        drf_view.metadata = metadata
         # Check if the endpoint has an output serializer
-        if not metadata.output_serializer_class:
-            logger.warning(
+        if not hasattr(func, "output_serializer_class"):
+            logger.error(
                 "No output serializer defined for function: %s",
                 func.__name__,
             )
@@ -111,7 +107,6 @@ def require_auth(func):
         response = func(request, *args, **kwargs)
         return finalize_auth_response(response, auth)
 
-    get_metadata(wrapper).min_auth_required = "Guest"
     return wrapper
 
 
@@ -139,7 +134,6 @@ def require_account_auth(func):
         response = func(request, *args, **kwargs)
         return finalize_auth_response(response, auth)
 
-    get_metadata(wrapper).min_auth_required = "User Account"
     return wrapper
 
 
@@ -187,11 +181,10 @@ def validate_json_input(serializer_class):
                 errors = fix_choice_field_errors(serializer)
                 return Response({"error": errors}, status=400)
             request.validated_data = serializer.validated_data
+            # Used in the output serializer to check error format
+            request.input_serializer_class = serializer_class
             return func(request, *args, **kwargs)
 
-        metadata = get_metadata(wrapper)
-        metadata.input_type = "JSON Body"
-        metadata.input_serializer_class = serializer_class
         return wrapper
 
     return decorator
@@ -225,11 +218,10 @@ def validate_query_param_input(serializer_class):
                 errors = fix_choice_field_errors(serializer)
                 return Response({"error": errors}, status=400)
             request.validated_data = serializer.validated_data
+            # Used in the output serializer to check error format
+            request.input_serializer_class = serializer_class
             return func(request, *args, **kwargs)
 
-        metadata = get_metadata(wrapper)
-        metadata.input_type = "Query Parameters"
-        metadata.input_serializer_class = serializer_class
         return wrapper
 
     return decorator
@@ -259,9 +251,11 @@ def validate_error_format(data, input_serializer_class):
 
     if not isinstance(data, dict):
         log_error_msg_error("Response must be a dictionary.")
+        return
 
     if "error" not in data or not isinstance(data["error"], dict):
         log_error_msg_error("Response must contain an 'error' dictionary.")
+        return
 
     if input_serializer_class:
         for field_name, value in data["error"].items():
@@ -300,7 +294,7 @@ def validate_output(serializer_class):
                         return generic_error_response()
                 else:
                     validate_error_format(
-                        response.data, get_metadata(wrapper).input_serializer_class
+                        response.data, getattr(request, "input_serializer_class", None)
                     )
                     # If the format is bad, just print errors to the log and move on
                     # We don't want errors causing errors to cause problems in prod
@@ -309,22 +303,9 @@ def validate_output(serializer_class):
                 logger.critical("Response is not a valid Response object.")
                 return generic_error_response()
 
-        get_metadata(wrapper).output_serializer_class = serializer_class
+        # Lets @api_endpoint validate that every endpoint has an output serializer
+        wrapper.output_serializer_class = serializer_class
         return wrapper
-
-    return decorator
-
-
-def sse_endpoint(method):
-    """
-    A decorator just used for documentation on endpoints that use SSE.
-    """
-
-    def decorator(func):
-        metadata = get_metadata(func)
-        metadata.method = method
-        func.metadata = metadata
-        return func
 
     return decorator
 
@@ -371,5 +352,4 @@ def require_captcha(func):
 
         return func(request, *args, **kwargs)
 
-    get_metadata(wrapper).captcha_required = True
     return wrapper
