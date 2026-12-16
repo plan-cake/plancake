@@ -99,7 +99,7 @@ Here are some things that decorators can do:
 - Fold your laundry
 - Feed your kids
 - Pay your taxes
-- Apply rate limits
+- Validate CAPTCHA challenges
 
 For example:
 

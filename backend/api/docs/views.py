@@ -16,7 +16,6 @@ class EndpointSerializer(serializers.Serializer):
     input_format = serializers.JSONField(allow_null=True)
     output_format = serializers.JSONField(allow_null=True)
     min_auth_required = serializers.CharField(allow_null=True)
-    rate_limit = serializers.CharField(allow_null=True)
     captcha_required = serializers.BooleanField()
 
 
@@ -29,8 +28,8 @@ class DocsSerializer(serializers.Serializer):
 def get_docs(_):
     """
     Dynamically generates documentation for all API endpoints. Returns a list of endpoints
-    with their paths, allowed methods, descriptions, input specifications, authentication
-    requirements, and rate limits.
+    with their paths, allowed methods, descriptions, input/output specifications,
+    authentication requirements, and CAPTCHA requirements.
     """
     all_endpoints = get_all_endpoints()
     endpoints = []
@@ -49,7 +48,6 @@ def get_docs(_):
                     metadata.output_serializer_class, include_required=False
                 ),
                 "min_auth_required": metadata.min_auth_required,
-                "rate_limit": metadata.rate_limit,
                 "captcha_required": metadata.captcha_required,
             }
         )

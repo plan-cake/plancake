@@ -55,7 +55,6 @@ class APIMetadata:
         self.input_type = None
         self.input_serializer_class = None
         self.output_serializer_class = None
-        self.rate_limit = None
         self.min_auth_required = None
         self.captcha_required = False
 
