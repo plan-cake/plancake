@@ -20,7 +20,6 @@ from api.utils import (
     finalize_auth_response,
     generic_error_response,
     get_client_ip_address,
-    get_metadata,
 )
 
 logger = logging.getLogger("api")
@@ -51,9 +50,6 @@ def api_endpoint(method):
                 return generic_error_response()
 
         drf_view = api_view([method])(wrapper)
-        metadata = get_metadata(func)
-        metadata.method = method
-        drf_view.metadata = metadata
         # Check if the endpoint has an output serializer
         if not hasattr(func, "output_serializer_class"):
             logger.error(
@@ -111,7 +107,6 @@ def require_auth(func):
         response = func(request, *args, **kwargs)
         return finalize_auth_response(response, auth)
 
-    get_metadata(wrapper).min_auth_required = "Guest"
     return wrapper
 
 
@@ -139,7 +134,6 @@ def require_account_auth(func):
         response = func(request, *args, **kwargs)
         return finalize_auth_response(response, auth)
 
-    get_metadata(wrapper).min_auth_required = "User Account"
     return wrapper
 
 
@@ -314,20 +308,6 @@ def validate_output(serializer_class):
     return decorator
 
 
-def sse_endpoint(method):
-    """
-    A decorator just used for documentation on endpoints that use SSE.
-    """
-
-    def decorator(func):
-        metadata = get_metadata(func)
-        metadata.method = method
-        func.metadata = metadata
-        return func
-
-    return decorator
-
-
 def require_captcha(func):
     """
     A decorator to check if the request has a valid Cloudflare Turnstile token.
@@ -370,5 +350,4 @@ def require_captcha(func):
 
         return func(request, *args, **kwargs)
 
-    get_metadata(wrapper).captcha_required = True
     return wrapper

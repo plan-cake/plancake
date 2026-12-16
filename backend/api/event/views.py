@@ -16,7 +16,6 @@ from api.decorators import (
     check_auth,
     require_auth,
     require_captcha,
-    sse_endpoint,
     validate_json_input,
     validate_output,
     validate_query_param_input,
@@ -647,7 +646,6 @@ def get_event_details(request):
     )
 
 
-@sse_endpoint("GET")
 async def get_live_updates(request, event_code):
     """
     Creates an SSE connection that streams live updates for an event, identified by its

@@ -163,14 +163,6 @@ There are two aspects to this:
 
 The utility of inline comments should be obvious. It helps you understand your code when you forget how it works after just one week. It also allows anyone curious enough to poke around your code and figure out what's going on when you write a disgusting one-liner.
 
-Docstrings are more important, because they directly contribute to our built-in API docs. Our `/docs/` endpoint reads every endpoint, reads metadata from decorators **and docstrings**, and uses that to dynamically create documentation.
-
-We elected to create our own custom documentation instead of using something "built-in" and "easy to use" like Swagger. Here at Plancake Industries, we like to think outside of the box, innovate, and make our lives harder instead of settling for the baseline.
-
-<sub>Jokes aside, Swagger is great. Our stuff is just in a format that wouldn't work with it.</sub>
-
-Docstrings are important not just for backend developers, but also frontend developers (and potentially API abusers) to understand what each function and endpoint does.
-
 _Just remember, well-documented code could keep you looking 20 at 80!_<sup>[Citation needed.]</sup>
 
 ### Summary
