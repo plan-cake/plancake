@@ -4,6 +4,7 @@ about: Let us know that something's wrong
 title: ""
 labels: bug
 assignees: ""
+type: Bug
 ---
 
 ### Describe the Bug

@@ -4,6 +4,7 @@ about: Ask for some code refactoring
 title: ""
 labels: cleanup
 assignees: ""
+type: Task
 ---
 
 ### What needs refactoring?

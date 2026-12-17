@@ -4,6 +4,7 @@ about: Suggest an idea for Plancake
 title: ""
 labels: enhancement
 assignees: ""
+type: Feature
 ---
 
 ### What is the new feature?
