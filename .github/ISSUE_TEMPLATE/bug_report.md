@@ -24,6 +24,6 @@ A clear description of what you expected to happen.
 If applicable, add screenshots to help explain your problem.
 
 ### Environment
-- Platform: [e.g. desktop, mobile]
+- Platform: [e.g. Desktop, Mobile]
 - OS: [e.g. Windows, iOS]
 - Browser: [e.g. Chrome, Safari]
