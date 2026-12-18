@@ -54,7 +54,7 @@ export default function AccountButton({
     <LinkButton
       buttonStyle="frosted glass inset"
       icon={<SettingsIcon />}
-      label="Account Settings"
+      label="Settings"
       href="/settings"
     />
   );
