@@ -1,0 +1,64 @@
+# PRs open against main, which merge-protect.yml rejects. Retarget each one to the current
+# version branch before merging (see docs/docker.md#dependabot).
+version: 2
+updates:
+  # Pinned action SHAs in .github/workflows. Grouped into one weekly PR to cut noise.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # Base images in the Dockerfiles (python, node). Language runtime upgrades are done by
+  # hand on purpose:
+  #   - node: only even-numbered majors are LTS, and Dependabot can't tell them apart
+  #   - python: a minor version (3.13 -> 3.14) is effectively a major upgrade
+  - package-ecosystem: "docker"
+    directories: ["/backend", "/frontend"]
+    schedule:
+      interval: "weekly"
+    groups:
+      docker-images:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  # Images in compose.yml (redis). Major Redis upgrades are done by hand.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "redis"
+        update-types: ["version-update:semver-major"]
+
+  # Frontend packages. Minor and patch updates are grouped into one PR; major updates get
+  # their own PR each, since they can need code changes.
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Patched by patch-package (frontend/patches), and the patch only applies to the
+      # exact version it was made for. Update it by hand along with the patch.
+      - dependency-name: "vaul"
+      # Should match the Node version in frontend/Dockerfile, which is upgraded by hand
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # Backend packages (backend/requirements.txt), grouped the same way as npm
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    groups:
+      pip-minor-and-patch:
+        update-types: ["minor", "patch"]

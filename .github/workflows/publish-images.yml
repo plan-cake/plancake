@@ -1,0 +1,221 @@
+name: Build and Publish Docker Images
+
+on:
+  push:
+    branches: ["main", "v*.*.*"]
+  # Re-publish without a new commit, e.g. after a cancelled run or to pick up a patched
+  # base image. Pick main or a version branch when running it; the version checks below
+  # still apply, so any other branch fails without publishing.
+  workflow_dispatch:
+
+# Cancel any in-progress builds if a new commit is pushed to the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Default permissions for the `GITHUB_TOKEN`. Only the jobs that push to GHCR (build and
+# merge) add `packages: write`.
+permissions:
+  contents: read
+
+# Pipeline (Docker's recommended pattern for multi-platform builds across runners):
+#   1. version - verify the version and work out the tags, once.
+#   2. build   - build each image for each platform in parallel, on a native runner for
+#                that platform (no QEMU emulation), and push it by digest (untagged).
+#   3. merge   - per image, combine the per-platform digests into one multi-platform
+#                image and apply the tags.
+#
+# Tags:
+#   version branch (vX.Y.Z): vX.Y.Z
+#   main (release):          vX.Y.Z, vX.Y, vX, latest
+# The minor/major tags only move on release, so they always point at a released image
+# rather than in-progress work on a version branch.
+#
+# The published images are the `dev` Dockerfile stages, since they're pulled by
+# `make up` for local development.
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      minor: ${{ steps.version.outputs.minor }}
+      major: ${{ steps.version.outputs.major }}
+
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the token in .git/config for later steps
+          persist-credentials: false
+
+      # frontend/package.json is the source of truth for the image version, since that's
+      # what `make up` uses to decide which tag to pull. On a version branch:
+      #   - the branch name must match it, otherwise we'd publish the wrong tag, and
+      #   - the version must not be released yet, otherwise we'd move the released vX.Y.Z
+      #     tag onto a build that never went through main.
+      # The checks live in the check-version composite action (.github/actions/check-version),
+      # shared with merge-protect.yml.
+      - name: Check version matches branch
+        if: github.ref_name != 'main'
+        uses: ./.github/actions/check-version
+        with:
+          check: matches
+          branch: ${{ github.ref_name }}
+
+      - name: Check version is not already released
+        if: github.ref_name != 'main'
+        uses: ./.github/actions/check-version
+        with:
+          check: unreleased
+          branch: ${{ github.ref_name }}
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(jq -r '.version' frontend/package.json)
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::frontend/package.json version ($VERSION) is not in X.Y.Z format."
+            exit 1
+          fi
+
+          # The patch number isn't needed, since only the minor and major tags are derived
+          IFS=. read -r MAJOR MINOR _ <<< "$VERSION"
+          {
+            echo "version=$VERSION"
+            echo "minor=$MAJOR.$MINOR"
+            echo "major=$MAJOR"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [backend, frontend]
+        platform: [linux/amd64, linux/arm64]
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    env:
+      REGISTRY_IMAGE: ghcr.io/plan-cake/plancake-${{ matrix.image }}
+
+    steps:
+      - name: Prepare
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: echo "PLATFORM_PAIR=${PLATFORM//\//-}" >> "$GITHUB_ENV"
+
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the token in .git/config for later steps
+          persist-credentials: false
+
+      # Only used for the image labels here; the tags are applied in the merge job
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY_IMAGE }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./${{ matrix.image }}
+          target: dev
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=${{ env.REGISTRY_IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: |
+            type=gha,scope=${{ matrix.image }}-${{ env.PLATFORM_PAIR }}-${{ github.ref_name }}
+            type=gha,scope=${{ matrix.image }}-${{ env.PLATFORM_PAIR }}-main
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ env.PLATFORM_PAIR }}-${{ github.ref_name }}
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "${{ runner.temp }}/digests"
+          touch "${{ runner.temp }}/digests/${DIGEST#sha256:}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.image }}-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    strategy:
+      matrix:
+        image: [backend, frontend]
+    env:
+      REGISTRY_IMAGE: ghcr.io/plan-cake/plancake-${{ matrix.image }}
+
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-${{ matrix.image }}-*
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY_IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=v${{ needs.version.outputs.version }}
+            type=raw,value=v${{ needs.version.outputs.minor }},enable={{is_default_branch}}
+            type=raw,value=v${{ needs.version.outputs.major }},enable={{is_default_branch}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Create multi-platform image and push tags
+        working-directory: ${{ runner.temp }}/digests
+        # The $(...) results are deliberately unquoted: each expands to several arguments
+        # ("-t tag1 -t tag2 ..." and one image per digest). Neither ever contains spaces.
+        # This is the command from Docker's multi-platform docs.
+        run: |
+          # shellcheck disable=SC2046
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "$REGISTRY_IMAGE@sha256:%s " *)
+
+      - name: Inspect image
+        env:
+          TAG: v${{ needs.version.outputs.version }}
+        run: docker buildx imagetools inspect "$REGISTRY_IMAGE:$TAG"

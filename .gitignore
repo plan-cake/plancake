@@ -3,3 +3,6 @@
 
 # dev environment files
 .vscode/
+
+# Makefile: image tag last built locally with `make build`
+.local-build
