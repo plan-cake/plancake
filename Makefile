@@ -1,5 +1,5 @@
 
-.PHONY: help up build down restart logs-api logs-web shell-api shell-web migrate makemigrations url
+.PHONY: help up pull build down restart logs-api logs-web shell-api shell-web migrate makemigrations url
 
 # Determine the Docker image tag based on the current Git branch. If the branch is not
 # "main", use the version from the frontend package.json to identify the Docker image.
@@ -41,7 +41,8 @@ help:
 	@echo ""
 	@echo "Targets:"
 	@echo "  up                Pulls the images for this version and starts the environment in the background."
-	@echo "                    Falls back to a local build if the image isn't published."
+	@echo "                    Falls back to a local build if the image isn't published, and keeps images from 'make build'."
+	@echo "  pull              Like up, but replaces images from 'make build' with the published ones."
 	@echo "  build             Rebuilds the images from your working tree (bypasses the registry) and starts the environment."
 	@echo "  down              Stops the environment completely and removes the connected containers and networks."
 	@echo "  restart           Recreates the containers without rebuilding the images. Use this to apply .env changes."
@@ -56,18 +57,30 @@ help:
 
 # Pulls the image from the registry and starts the containers in the background. If the
 # image for this tag isn't published (e.g. a new version branch that hasn't been pushed),
-# Compose builds it locally from the `build:` section instead.
+# Compose builds it locally from the `build:` section instead. Skips the pull if
+# `make build` built this tag (recorded in .local-build), so it isn't overwritten.
 up:
-	@IMAGE_TAG=$(IMAGE_TAG) docker compose pull --ignore-pull-failures
+	@if [ "$$(cat .local-build 2>/dev/null)" = "$(IMAGE_TAG)" ]; then \
+	  echo "Using your local build. Run 'make pull' to use the published images."; \
+	else \
+	  IMAGE_TAG=$(IMAGE_TAG) docker compose pull --ignore-pull-failures; \
+	fi
 	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d
 	@echo ""
 	@echo "Using image tag $(IMAGE_TAG)"
 	@$(MAKE) --no-print-directory url
 
+# Pulls every image, replacing any from `make build`, then starts the containers.
+pull:
+	@rm -f .local-build
+	@$(MAKE) --no-print-directory up
+
 # Rebuilds the images from your working tree instead of pulling them. Docker's layer cache
-# is still used, so only the steps affected by your changes are rerun.
+# is still used, so only the steps affected by your changes are rerun. Records the tag in
+# .local-build so a later `make up` doesn't replace the images.
 build:
 	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d --build
+	@echo $(IMAGE_TAG) > .local-build
 	@echo ""
 	@echo "Built image tag $(IMAGE_TAG) locally"
 	@$(MAKE) --no-print-directory url

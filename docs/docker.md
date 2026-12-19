@@ -49,6 +49,7 @@ Run `make help` to see these in your terminal.
 | Command               | What it does                                                                                          |
 | :-------------------- | :---------------------------------------------------------------------------------------------------- |
 | `make up`             | Downloads the images for this version and starts everything in the background                         |
+| `make pull`           | Like `make up`, but replaces images from `make build` with the published ones                         |
 | `make build`          | Builds the images from your local files instead of downloading them, then starts them                 |
 | `make down`           | Stops and removes the containers                                                                      |
 | `make restart`        | Recreates the containers without rebuilding (use after changing a `.env` file)                        |

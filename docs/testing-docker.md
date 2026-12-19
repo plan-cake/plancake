@@ -28,6 +28,8 @@ To check which image tag the current branch resolves to without running anything
 
 `make up` pulls `ghcr.io/plan-cake/plancake-{backend,frontend}:<IMAGE_TAG>`. On `main` the tag is `latest`; on any other branch it's `v` + `frontend/package.json`'s version. If that tag isn't published (e.g. a version branch that hasn't been pushed yet), or the package isn't public, the pull prints `error from registry: denied` as a warning and Compose builds the image locally instead, so `make up` still works. GHCR says `denied` rather than "not found" for a tag that doesn't exist.
 
+`make up` doesn't pull over images from `make build`: `make build` writes the tag to `.local-build` (gitignored), and `make up` skips the pull while that file matches the current tag. Fallback builds from `make up` don't write it, so they're replaced once the tag is published. Run `make pull` to delete the file and pull the published images.
+
 To check a published image directly:
 
 ```bash
