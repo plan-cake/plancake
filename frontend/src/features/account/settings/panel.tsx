@@ -20,7 +20,9 @@ export default function SettingsPanel({
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-bold">{title}</h2>
-        <p className="text-sm leading-tight opacity-75">{subtitle}</p>
+        {subtitle && (
+          <p className="text-sm leading-tight opacity-75">{subtitle}</p>
+        )}
       </div>
 
       {children}
