@@ -39,7 +39,7 @@ export default function Page() {
               label="Email*"
               value={flow.form.email}
               onChange={(value) => flow.updateForm("email", value)}
-              style="outlined"
+              fieldStyle="outlined"
               error={flow.errors.email || flow.errors.api}
             />,
 
@@ -59,7 +59,7 @@ export default function Page() {
                   flow.setShowCriteria(false);
                 }
               }}
-              style="outlined"
+              fieldStyle="outlined"
               error={flow.errors.password || flow.errors.api}
               showPasswordCriteria={flow.showCriteria}
               passwordCriteria={flow.criteria}
@@ -73,7 +73,7 @@ export default function Page() {
               label="Retype Password*"
               value={flow.form.confirmPassword}
               onChange={(value) => flow.updateForm("confirmPassword", value)}
-              style="outlined"
+              fieldStyle="outlined"
               error={flow.errors.confirmPassword || flow.errors.api}
             />,
           ]}
