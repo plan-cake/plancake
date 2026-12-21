@@ -4,17 +4,22 @@ export default function SettingsPanel({
   title,
   subtitle,
   stretchItems = false,
+  dangerStyle = false,
   children,
 }: {
   title: string;
   subtitle?: string;
   stretchItems?: boolean;
+  dangerStyle?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "bg-panel flex flex-col items-start gap-4 rounded-3xl p-6",
+        dangerStyle
+          ? "outline-error bg-[color-mix(in_oklab,var(--color-error)_20%,var(--color-foreground)_5%)] outline"
+          : "bg-panel",
+        "flex flex-col items-start gap-4 rounded-3xl p-6",
         stretchItems ? "items-stretch" : "items-start",
       )}
     >
