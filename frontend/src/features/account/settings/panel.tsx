@@ -4,20 +4,17 @@ export default function SettingsPanel({
   title,
   subtitle,
   stretchItems = false,
-  dangerStyle = false,
   children,
 }: {
   title: string;
   subtitle?: string;
   stretchItems?: boolean;
-  dangerStyle?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
-        dangerStyle ? "bg-error/25" : "bg-panel",
-        "flex flex-col items-start gap-4 rounded-3xl p-6",
+        "bg-panel flex flex-col items-start gap-4 rounded-3xl p-6",
         stretchItems ? "items-stretch" : "items-start",
       )}
     >
