@@ -23,8 +23,8 @@ const SETTINGS_TABS = [
   },
   { href: "/settings/security", label: "Security", icon: <ShieldCheckIcon /> },
   {
-    href: "/settings/remove",
-    label: "Account Removal",
+    href: "/settings/delete-account",
+    label: "Account Deletion",
     icon: <UserXIcon />,
   },
 ] as const;
