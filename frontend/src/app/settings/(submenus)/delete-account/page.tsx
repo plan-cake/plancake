@@ -3,13 +3,13 @@ import SettingsPanel from "@/features/account/settings/panel";
 
 export default function Page() {
   return (
-    <SettingsPanel title="Account Deletion" dangerStyle>
-      <p className="text-sm opacity-80">
-        Deleting your account{" "}
-        <span className="font-bold underline">cannot</span> be undone.
-      </p>
-      <p className="text-sm opacity-80">
-        All your events and availabilities will be permanently deleted.
+    <SettingsPanel
+      title="Account Deletion"
+      subtitle="Deleting your account is permanent and cannot be undone."
+      dangerStyle
+    >
+      <p className="text-sm font-bold">
+        All your events and availabilities will be deleted.
       </p>
 
       <DeleteAccountDialog />
