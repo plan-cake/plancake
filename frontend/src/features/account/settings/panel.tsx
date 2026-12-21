@@ -16,9 +16,7 @@ export default function SettingsPanel({
   return (
     <div
       className={cn(
-        dangerStyle
-          ? "outline-error bg-[color-mix(in_oklab,var(--color-error)_20%,var(--color-foreground)_5%)] outline"
-          : "bg-panel",
+        dangerStyle ? "bg-error/25" : "bg-panel",
         "flex flex-col items-start gap-4 rounded-3xl p-6",
         stretchItems ? "items-stretch" : "items-start",
       )}
