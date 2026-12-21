@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import TextInputField from "@/components/text-input-field";
 import { MAX_DEFAULT_NAME_LENGTH } from "@/features/account/constants";
 import { useSettingsAccount } from "@/features/account/settings/context";
+import SettingsPanel from "@/features/account/settings/panel";
 import ActionButton from "@/features/button/components/action";
 import { useToast } from "@/features/system-feedback/toast/context";
 import { MESSAGES } from "@/lib/messages";
@@ -71,56 +72,64 @@ export default function Page() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-panel flex flex-col gap-4 rounded-3xl border-none p-6 md:p-8">
-        <div>
-          <h2 className="text-lg font-bold">Profile Details</h2>
-          <p className="mt-1 leading-tight opacity-75">
-            Your email address is{" "}
-            <span className="text-foreground font-semibold">
-              {accountDetails?.email}.
-            </span>
-          </p>
-        </div>
+    <SettingsPanel title="Profile" stretchItems>
+      <DetailsField name="Email">{accountDetails?.email}</DetailsField>
 
-        <div className="bg-foreground/10 my-2 h-px w-full" />
+      <DetailsField
+        name="Nickname"
+        description="This name will be autofilled when filling out your availability.
+          Change or remove it anytime!"
+        gap
+      >
+        <form onSubmit={(e) => e.preventDefault()} className="flex">
+          <div className="flex-1">
+            <TextInputField
+              id="defaultName"
+              label="Nickname"
+              value={defaultName}
+              type="text"
+              onChange={handleDefaultNameChange}
+              error={defaultNameError}
+              fieldStyle="outlined"
+              maxLength={MAX_DEFAULT_NAME_LENGTH}
+            />
+          </div>
+          <div
+            className={cn(
+              "flex shrink-0 gap-2 overflow-hidden rounded-r-full transition-[width] duration-300 ease-in-out",
+              isEditingDefaultName ? "w-12" : "w-0",
+            )}
+          >
+            <div />
+            <ActionButton
+              type="submit"
+              buttonStyle="primary"
+              icon={<CheckIcon />}
+              onClick={async () => await applyDefaultName()}
+            />
+          </div>
+        </form>
+      </DetailsField>
+    </SettingsPanel>
+  );
+}
 
-        <div className="flex flex-col gap-2">
-          <h3 className="font-bold">Nickname</h3>
-          <p className="mb-2 text-sm leading-tight opacity-75">
-            This name will be autofilled when filling out your availability.
-            Change or remove it anytime!
-          </p>
-          <form onSubmit={(e) => e.preventDefault()} className="flex">
-            <div className="flex-1">
-              <TextInputField
-                id="defaultName"
-                label="Nickname"
-                value={defaultName}
-                type="text"
-                onChange={handleDefaultNameChange}
-                error={defaultNameError}
-                fieldStyle="outlined"
-                maxLength={MAX_DEFAULT_NAME_LENGTH}
-              />
-            </div>
-            <div
-              className={cn(
-                "flex shrink-0 gap-2 overflow-hidden rounded-r-full transition-[width] duration-300 ease-in-out",
-                isEditingDefaultName ? "w-12" : "w-0",
-              )}
-            >
-              <div />
-              <ActionButton
-                type="submit"
-                buttonStyle="primary"
-                icon={<CheckIcon />}
-                onClick={async () => await applyDefaultName()}
-              />
-            </div>
-          </form>
-        </div>
-      </div>
+function DetailsField({
+  name,
+  description,
+  gap = false,
+  children,
+}: {
+  name: string;
+  description?: string;
+  gap?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={gap ? "flex flex-col gap-2" : ""}>
+      <h3 className="font-bold">{name}</h3>
+      {children}
+      {description && <p className="text-sm opacity-75">{description}</p>}
     </div>
   );
 }
