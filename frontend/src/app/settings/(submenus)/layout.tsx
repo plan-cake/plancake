@@ -10,8 +10,8 @@ import { getSession } from "@/lib/utils/get-session";
 
 export function generateMetadata(): Metadata {
   return constructMetadata(
-    "Account Settings",
-    "Manage your account settings and preferences on Plancake.",
+    "Settings",
+    "Manage your account settings and preferences.",
   );
 }
 
@@ -31,15 +31,10 @@ export default async function SettingsLayout({
   }
 
   return (
-    <div className="flex min-h-screen flex-col px-6 pb-6">
+    <div className="flex min-h-screen flex-col gap-4 px-6 pb-6">
       <HeaderSpacer />
 
-      <div className="bg-background flex w-full flex-col gap-1 pb-6 pt-4">
-        <h1 className="text-2xl font-bold tracking-tight">Account Settings</h1>
-        <p className="text-foreground/60 text-sm">
-          Manage your account settings and preferences!
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold">Settings</h1>
 
       <div className="flex flex-col gap-4 md:flex-row md:gap-12">
         <aside className="w-full shrink-0 md:w-64">

@@ -18,6 +18,7 @@ import {
   TabletIcon,
 } from "lucide-react";
 
+import SettingsPanel from "@/features/account/settings/panel";
 import { pruneSessions } from "@/features/account/settings/security/prune-sessions";
 import { removeSession } from "@/features/account/settings/security/remove-session";
 import ActionButton from "@/features/button/components/action";
@@ -110,15 +111,11 @@ export default function SessionManager({
   };
 
   return (
-    <div className="bg-panel flex flex-col gap-4 rounded-3xl border-none p-6 md:p-8">
-      <div>
-        <h2 className="text-lg font-bold">Active Sessions</h2>
-        <p className="mt-1 text-sm leading-tight opacity-75">
-          These devices have access to your account. If there are any you don
-          {"'"}t recognize, remove them and change your password.
-        </p>
-      </div>
-
+    <SettingsPanel
+      title="Active Sessions"
+      subtitle="These devices have access to your account. If there are any you don't recognize, remove them and change your password."
+      stretchItems
+    >
       <Session
         session={optimisticSessions.current_session}
         now={now}
@@ -181,7 +178,7 @@ export default function SessionManager({
           return true;
         }}
       />
-    </div>
+    </SettingsPanel>
   );
 }
 

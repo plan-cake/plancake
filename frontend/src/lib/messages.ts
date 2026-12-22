@@ -3,8 +3,8 @@ import { MAX_DISPLAY_NAME_LENGTH } from "@/features/event/availability/constants
 import {
   MAX_CALENDAR_DURATION,
   MAX_DATE_TIME_DURATION,
-  MAX_TITLE_LENGTH,
   MAX_EVENT_CODE_LENGTH,
+  MAX_TITLE_LENGTH,
 } from "@/features/event/editor/constants";
 
 export const MESSAGES = {
@@ -66,7 +66,7 @@ export const MESSAGES = {
 
   // info messages
   INFO_NAME_AUTOFILLED:
-    "You can change this behavior anytime in account settings.",
+    "You can change this behavior anytime in your settings.",
   INFO_ALREADY_LOGGED_IN: "You are already logged in.",
   INFO_NOT_LOGGED_IN: "You are not logged in.",
   INFO_EVENT_PASSED: "All dates in this event have passed.",
