@@ -77,6 +77,11 @@ export default function ChangeNicknameDialog() {
           shrinkOnMobile
         />
       }
+      onOpenChange={(open) => {
+        if (open) {
+          setDefaultName(accountDetails?.defaultName || "");
+        }
+      }}
       onSubmit={submitDefaultName}
       submitLabel={
         defaultName.length === 0 && defaultNameEdited ? "Remove" : undefined
