@@ -28,10 +28,10 @@ export default function ChangeNicknameDialog() {
 
   const submitDefaultName = async () => {
     setDefaultNameError("");
-    if (defaultName) {
+    if (defaultName.trim()) {
       try {
         await clientPost(ROUTES.account.setDefaultName, {
-          display_name: defaultName,
+          display_name: defaultName.trim(),
         });
         addToast("success", MESSAGES.SUCCESS_DEFAULT_NAME_SAVED);
         router.refresh();
@@ -84,7 +84,9 @@ export default function ChangeNicknameDialog() {
       }}
       onSubmit={submitDefaultName}
       submitLabel={
-        defaultName.length === 0 && defaultNameEdited ? "Remove" : undefined
+        defaultName.trim().length === 0 && defaultNameEdited
+          ? "Remove"
+          : undefined
       }
       submitDisabled={!defaultNameEdited}
     >
