@@ -88,7 +88,7 @@ export default function ChangeNicknameDialog() {
           ? "Remove"
           : undefined
       }
-      submitDisabled={!defaultNameEdited}
+      submitDisabled={!defaultNameEdited || !!defaultNameError}
     >
       <TextInputField
         id="defaultName"
