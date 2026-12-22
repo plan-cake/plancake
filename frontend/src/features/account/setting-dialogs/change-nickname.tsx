@@ -80,6 +80,7 @@ export default function ChangeNicknameDialog() {
       onOpenChange={(open) => {
         if (open) {
           setDefaultName(accountDetails?.defaultName || "");
+          setDefaultNameError("");
         }
       }}
       onSubmit={submitDefaultName}
