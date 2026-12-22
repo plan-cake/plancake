@@ -23,7 +23,7 @@ export default function ChangeNicknameDialog() {
   );
   const [defaultNameError, setDefaultNameError] = useState("");
   const defaultNameEdited = useMemo(() => {
-    return accountDetails?.defaultName || "" !== defaultName.trim();
+    return (accountDetails?.defaultName || "") !== defaultName.trim();
   }, [accountDetails?.defaultName, defaultName]);
 
   const submitDefaultName = async () => {
