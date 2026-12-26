@@ -34,6 +34,16 @@ NETWORK_URL := $$(command -v node >/dev/null 2>&1 && node scripts/print-ip.js ||
 # tree run as this user, so the files aren't owned by root on Linux hosts.
 HOST_USER := $(shell id -u):$(shell id -g)
 
+# Starts the containers and waits until they're running and the backend is healthy (see
+# its healthcheck in compose.yml). If that fails, e.g. the backend can't reach the
+# database, prints the backend's recent logs so the error isn't hidden.
+START := docker compose up -d --wait || { \
+	  echo ""; \
+	  echo "The environment didn't start. Last backend logs (run 'make logs-web' for the frontend):"; \
+	  docker compose logs --no-log-prefix --tail 30 backend; \
+	  exit 1; \
+	}
+
 # --- COMMANDS ---
 
 help:
@@ -65,7 +75,7 @@ up:
 	else \
 	  IMAGE_TAG=$(IMAGE_TAG) docker compose pull --ignore-pull-failures; \
 	fi
-	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d
+	@IMAGE_TAG=$(IMAGE_TAG) $(START)
 	@echo ""
 	@echo "Using image tag $(IMAGE_TAG)"
 	@$(MAKE) --no-print-directory url
@@ -79,8 +89,9 @@ pull:
 # is still used, so only the steps affected by your changes are rerun. Records the tag in
 # .local-build so a later `make up` doesn't replace the images.
 build:
-	@IMAGE_TAG=$(IMAGE_TAG) docker compose up -d --build
+	@IMAGE_TAG=$(IMAGE_TAG) docker compose build
 	@echo $(IMAGE_TAG) > .local-build
+	@IMAGE_TAG=$(IMAGE_TAG) $(START)
 	@echo ""
 	@echo "Built image tag $(IMAGE_TAG) locally"
 	@$(MAKE) --no-print-directory url
@@ -93,7 +104,8 @@ down:
 # enough: environment variables (including env_file) are fixed when a container is
 # created, so only a recreate picks up .env changes. Named volumes are kept.
 restart:
-	IMAGE_TAG=$(IMAGE_TAG) docker compose up -d --force-recreate
+	@IMAGE_TAG=$(IMAGE_TAG) docker compose create --force-recreate
+	@IMAGE_TAG=$(IMAGE_TAG) $(START)
 
 # --- LOGS ---
 
