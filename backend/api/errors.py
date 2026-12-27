@@ -65,6 +65,7 @@ class ErrorCode(StrEnum):
     """
 
     SERVICE_UNAVAILABLE = "service_unavailable"
+    CONFLICT = "conflict"
     CAPTCHA_FAILED = "captcha_failed"
     NOT_PARTICIPANT = "not_participant"
     NAME_TAKEN = "name_taken"
@@ -99,6 +100,17 @@ class ServiceUnavailable(exceptions.APIException):
     default_code = ErrorCode.SERVICE_UNAVAILABLE
 
 
+class Conflict(exceptions.APIException):
+    """
+    A 409 for a request that conflicts with the current state (e.g. availability for
+    timeslots that were removed when the event was edited). DRF doesn't ship one.
+    """
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "The request conflicts with the current state."
+    default_code = ErrorCode.CONFLICT
+
+
 class EventNotFound(exceptions.NotFound):
     default_detail = "Event not found."
 
@@ -107,10 +119,9 @@ class NotEventCreator(exceptions.PermissionDenied):
     default_detail = "User must be event creator."
 
 
-class NotParticipant(exceptions.APIException):
-    """A 400 for an action that needs the user to have added availability first."""
+class NotParticipant(exceptions.PermissionDenied):
+    """A 403 for an action that needs the user to have added availability first."""
 
-    status_code = status.HTTP_400_BAD_REQUEST
     default_detail = "User has not participated in this event."
     default_code = ErrorCode.NOT_PARTICIPANT
 

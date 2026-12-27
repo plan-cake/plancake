@@ -9,6 +9,7 @@ from django.db import close_old_connections, transaction
 from django.db.models import Q
 from django.http import StreamingHttpResponse
 from redis.asyncio import Redis
+from rest_framework.exceptions import NotAuthenticated
 from rest_framework.response import Response
 
 from api.decorators import (
@@ -264,7 +265,7 @@ def edit_date_event(request):
     time_zone = request.validated_data.get("time_zone")
 
     if not user:
-        raise EventNotFound()
+        raise NotAuthenticated()
 
     user_date_local = datetime.now(ZoneInfo(time_zone)).date()
     try:
@@ -362,7 +363,7 @@ def edit_week_event(request):
     time_zone = request.validated_data.get("time_zone")
 
     if not user:
-        raise EventNotFound()
+        raise NotAuthenticated()
 
     try:
         # Do everything inside a transaction to ensure atomicity
@@ -440,7 +441,7 @@ def edit_calendar_event(request):
     time_zone = request.validated_data.get("time_zone")
 
     if not user:
-        raise EventNotFound()
+        raise NotAuthenticated()
 
     user_date_local = datetime.now(ZoneInfo(time_zone)).date()
     try:
@@ -531,7 +532,7 @@ def delete_event(request):
     event_code = request.validated_data.get("event_code")
 
     if not user:
-        raise NotEventCreator()
+        raise NotAuthenticated()
 
     try:
         event = event_lookup(event_code)

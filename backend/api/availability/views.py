@@ -1,7 +1,7 @@
 import logging
 
 from django.db import transaction
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotAuthenticated, NotFound, ValidationError
 from rest_framework.response import Response
 
 from api.availability.serializers import (
@@ -26,7 +26,13 @@ from api.decorators import (
     validate_output,
     validate_query_param_input,
 )
-from api.errors import ErrorCode, EventNotFound, NotEventCreator, NotParticipant
+from api.errors import (
+    Conflict,
+    ErrorCode,
+    EventNotFound,
+    NotEventCreator,
+    NotParticipant,
+)
 from api.models import (
     AvailabilityStatus,
     EventCalendarAvailability,
@@ -179,13 +185,8 @@ def add_availability(request):
     except UserEvent.DoesNotExist:
         raise EventNotFound()
     except InvalidTimeslotError:
-        raise ValidationError(
-            {
-                "availability": [
-                    "One or more timeslots are invalid, check if the event has been "
-                    "updated."
-                ]
-            }
+        raise Conflict(
+            "One or more timeslots are invalid, check if the event has been updated."
         )
 
     notify_live_update(
@@ -460,7 +461,7 @@ def remove_availability(request):
     display_name = request.validated_data.get("display_name")
 
     if not user:
-        raise NotEventCreator()
+        raise NotAuthenticated()
 
     try:
         event = event_lookup(event_code)

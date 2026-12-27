@@ -30,7 +30,7 @@ from api.decorators import (
     validate_json_input,
     validate_output,
 )
-from api.errors import ErrorCode
+from api.errors import Conflict, ErrorCode
 from api.models import (
     PasswordResetCode,
     PasswordResetToken,
@@ -192,7 +192,7 @@ def login(request):
     auth = authenticate(request, allow_guest=False)
     if auth.session:
         logger.info("User %s is already logged in.", auth.session.user_account.email)
-        raise ValidationError("You are already logged in.")
+        raise Conflict("You are already logged in.")
 
     check_rate_limit(request, ThrottleScopes.LOGIN)
 

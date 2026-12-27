@@ -3,7 +3,7 @@ import logging
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Q
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
 from api.decorators import (
@@ -163,7 +163,7 @@ def import_data(request):
     account_user = request.user
 
     def no_data_found():
-        return ValidationError("No guest data found.")
+        return NotFound("No guest data found.")
 
     if guest_user is None:
         raise no_data_found()
