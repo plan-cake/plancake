@@ -1,13 +1,14 @@
 ---
 name: Cleanup request
 about: Ask for some code refactoring
-title: ''
+title: ""
 labels: cleanup
 assignees: ""
+type: Task
 ---
 
-**What needs refactoring?**
+### What needs refactoring?
 Describe what in the code needs changing, and how.
 
-**Why?**
+### Why?
 What benefit does this bring to development?
