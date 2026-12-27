@@ -13,6 +13,7 @@ from django.db import transaction
 from django.db.models import Prefetch, Q, prefetch_related_objects
 from ipware import get_client_ip
 from redis import Redis
+from redis.exceptions import RedisError
 from rest_framework import serializers
 from rest_framework.throttling import SimpleRateThrottle
 
@@ -609,10 +610,19 @@ def live_update_channel(event_code: str) -> str:
 
 
 def notify_live_update(event: LiveUpdateEvent):
-    Redis(connection_pool=sync_pool).publish(
-        live_update_channel(event.event_code),
-        event.dumps(),
-    )
+    """
+    Sends a live update to everyone viewing the event.
+
+    Live updates are best-effort: if Redis can't be reached, the update is dropped and a
+    warning is logged, so the action that triggered it still succeeds.
+    """
+    try:
+        Redis(connection_pool=sync_pool).publish(
+            live_update_channel(event.event_code),
+            event.dumps(),
+        )
+    except RedisError as e:
+        logger.warning("Couldn't send live update, Redis error: %r", e)
 
 
 def to_datetime(date):

@@ -117,6 +117,9 @@ export function ShortcutsProvider({ children }: { children: React.ReactNode }) {
     ];
 
     const handleKeyEvent = (e: KeyboardEvent, isDown: boolean) => {
+      // Browser autofill sends key events without a key or code, so skip those
+      if (!e.key || !e.code) return;
+
       setPressedModifiers({
         mod: isAppleOs() ? e.metaKey : e.ctrlKey,
         shift: e.shiftKey,
