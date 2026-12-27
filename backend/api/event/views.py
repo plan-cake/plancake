@@ -9,6 +9,7 @@ from django.db import close_old_connections, transaction
 from django.db.models import Q
 from django.http import StreamingHttpResponse
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from rest_framework.exceptions import NotAuthenticated
 from rest_framework.response import Response
 
@@ -606,7 +607,8 @@ async def get_live_updates(request, event_code):
     sent to the client at once if they happen in quick succession.
 
     The connection can fail if there are too many concurrent connections, either globally
-    or for the specific event. In that case, a 503 response is returned.
+    or for the specific event, or if Redis can't be reached. In those cases, a 503
+    response is returned.
     """
     # Get current user ID from cookies
     auth = await sync_to_async(authenticate)(request)
@@ -622,24 +624,33 @@ async def get_live_updates(request, event_code):
     GLOBAL_COUNT = "live_updates_global_count"
     EVENT_COUNT = f"live_updates_{live_update_channel(event_code)}_count"
 
-    # Check global limit
-    global_count = await client.incr(GLOBAL_COUNT)
-    if global_count > MAX_LIVE_CONNECTIONS_GLOBAL:
-        await client.decr(GLOBAL_COUNT)
+    # Not a DRF view, so the exception handler doesn't run; errors are built here
+    try:
+        # Check global limit
+        global_count = await client.incr(GLOBAL_COUNT)
+        if global_count > MAX_LIVE_CONNECTIONS_GLOBAL:
+            await client.decr(GLOBAL_COUNT)
+            await client.aclose()
+            return exception_json_response(
+                ServiceUnavailable("Live updates are currently unavailable.")
+            )
+
+        # Check per-event limit
+        event_count = await client.incr(EVENT_COUNT)
+        if event_count > MAX_LIVE_CONNECTIONS_EVENT:
+            await client.decr(GLOBAL_COUNT)
+            await client.decr(EVENT_COUNT)
+            await client.aclose()
+            return exception_json_response(
+                ServiceUnavailable(
+                    "Live updates for this event are currently unavailable."
+                )
+            )
+    except RedisError as e:
+        logger.warning("Live updates unavailable, Redis error: %r", e)
         await client.aclose()
-        # Not a DRF view, so the exception handler doesn't run; build the response here
         return exception_json_response(
             ServiceUnavailable("Live updates are currently unavailable.")
-        )
-
-    # Check per-event limit
-    event_count = await client.incr(EVENT_COUNT)
-    if event_count > MAX_LIVE_CONNECTIONS_EVENT:
-        await client.decr(GLOBAL_COUNT)
-        await client.decr(EVENT_COUNT)
-        await client.aclose()
-        return exception_json_response(
-            ServiceUnavailable("Live updates for this event are currently unavailable.")
         )
 
     async def event_generator():
