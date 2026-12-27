@@ -110,7 +110,7 @@ export default function BaseDialog({
               <div className="absolute right-4 top-3 z-10">
                 <ActionButton
                   buttonStyle="frosted glass"
-                  icon={<XIcon />}
+                  icon={XIcon}
                   aria-label="Close dialog"
                   onClick={(e) => {
                     e?.stopPropagation();

@@ -1,7 +1,9 @@
+import { LucideIcon } from "lucide-react";
+
 export type Option<TValue extends string | number | null> = {
   label: string;
   value: TValue;
-  icon?: React.ReactNode;
+  icon?: LucideIcon;
 };
 
 export type BaseSelectorProps<TValue extends string | number | null> = {

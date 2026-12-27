@@ -127,7 +127,7 @@ export default function CarouselDrawer({
         <div className="mt-6 flex items-center justify-center gap-4 pb-2">
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<ChevronLeftIcon />}
+            icon={ChevronLeftIcon}
             onClick={() => onStepChange(steps[currentIndex - 1].step)}
             disabled={!hasPrev}
             className="p-1.5"
@@ -144,7 +144,7 @@ export default function CarouselDrawer({
 
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<ChevronRightIcon />}
+            icon={ChevronRightIcon}
             onClick={() => onStepChange(steps[currentIndex + 1].step)}
             disabled={!hasNext}
             className="p-1.5"

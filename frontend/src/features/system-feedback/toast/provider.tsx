@@ -156,7 +156,6 @@ export default function ToastProvider({
         >
           {toasts.map((toast, index) => {
             const config = TOAST_CONFIG[toast.type] || TOAST_CONFIG.info;
-            const Icon = config.icon;
             const stackIndex = toasts.length - index - 1;
 
             return (
@@ -167,7 +166,7 @@ export default function ToastProvider({
                 textColor={config.textColor}
                 title={toast.title}
                 message={toast.message}
-                icon={<Icon className="col-start-1 row-span-2 h-5 w-5" />}
+                icon={config.icon}
                 isPersistent={toast.isPersistent}
                 duration={toast.duration}
                 isPaused={isMobile ? stackIndex > 0 : isHoveringViewport}

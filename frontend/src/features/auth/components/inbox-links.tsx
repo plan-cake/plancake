@@ -14,7 +14,7 @@ export default function InboxLinks({ email }: { email: string }) {
   const gmailButton = (
     <LinkButton
       buttonStyle="secondary"
-      icon={<Gmail2026 />}
+      icon={Gmail2026}
       label="Open Gmail"
       href="https://mail.google.com"
       target="_blank"
@@ -26,7 +26,7 @@ export default function InboxLinks({ email }: { email: string }) {
   const outlookButton = (
     <LinkButton
       buttonStyle="secondary"
-      icon={<MicrosoftOutlook />}
+      icon={MicrosoftOutlook}
       label="Open Outlook"
       href="https://outlook.live.com"
       target="_blank"

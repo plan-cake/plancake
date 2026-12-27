@@ -1,7 +1,5 @@
 "use client";
 
-import { cloneElement } from "react";
-
 import {
   SettingsIcon,
   ShieldCheckIcon,
@@ -15,17 +13,17 @@ import Selector from "@/features/selector/components/selector";
 import { cn } from "@/lib/utils/classname";
 
 const SETTINGS_TABS = [
-  { href: "/settings", label: "General", icon: <SettingsIcon /> },
+  { href: "/settings", label: "General", icon: SettingsIcon },
   {
     href: "/settings/guest-import",
     label: "Guest Import",
-    icon: <SquareArrowRightEnterIcon />,
+    icon: SquareArrowRightEnterIcon,
   },
-  { href: "/settings/security", label: "Security", icon: <ShieldCheckIcon /> },
+  { href: "/settings/security", label: "Security", icon: ShieldCheckIcon },
   {
     href: "/settings/remove",
     label: "Account Removal",
-    icon: <UserXIcon />,
+    icon: UserXIcon,
   },
 ] as const;
 
@@ -73,12 +71,7 @@ export default function SettingsNav() {
                   : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground",
               )}
             >
-              {cloneElement(
-                tab.icon as React.ReactElement<{ className: string }>,
-                {
-                  className: cn("h-4.5 w-4.5"),
-                },
-              )}
+              <tab.icon className="h-4.5 w-4.5" />
               {tab.label}
             </Link>
           );
