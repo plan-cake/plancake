@@ -1,9 +1,9 @@
 import { EventRange, EventType } from "@/core/event/types";
 import { EventEditorType } from "@/features/event/editor/types";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { ERROR_CODES, toApiError } from "@/lib/utils/api/errors";
 import { EventCode } from "@/lib/utils/api/types";
 import { timeslotToISOString } from "@/lib/utils/date-time-format";
 
@@ -82,15 +82,14 @@ export default async function submitEvent(
       return true;
     }
   } catch (e) {
-    const error = e as ApiErrorResponse;
-    if (error.captchaFailed) {
-      // The widget opens its own challenge dialog, which provides a new token
+    const error = toApiError(e);
+    if (error.hasCode(ERROR_CODES.CAPTCHA_FAILED)) {
       handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
       return false;
-    } else if (error.rateLimited) {
+    } else if (error.status === 429) {
       handleError("rate_limit", error.formattedMessage);
-    } else if (error.data.error.custom_code) {
-      handleError("customCode", error.data.error.custom_code[0]);
+    } else if (error.fieldError("custom_code")) {
+      handleError("customCode", error.fieldError("custom_code")!);
     } else {
       handleError("toast", error.formattedMessage);
     }

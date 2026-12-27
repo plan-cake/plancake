@@ -10,9 +10,9 @@ import { FormDialog, useToast } from "@/features/system-feedback";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { ERROR_CODES, toApiError } from "@/lib/utils/api/errors";
 
 export default function DeleteAccountDialog() {
   const isMobile = useCheckMobile();
@@ -61,10 +61,12 @@ export default function DeleteAccountDialog() {
       router.refresh();
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.status === 400) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.PASSWORD_INCORRECT)) {
         handleError("currentPassword", MESSAGES.ERROR_PASSWORD_WRONG);
         addToast("error", "Bro doesn't even know the password :p");
+      } else {
+        addToast("error", error.formattedMessage);
       }
       return false;
     }

@@ -1,5 +1,5 @@
 import { InferReq, InferRes } from "@/lib/utils/api/endpoints";
-import { fetchJson } from "@/lib/utils/api/fetch-wrapper";
+import { fetchJson } from "@/lib/utils/api/fetch-json";
 
 const baseUrl =
   process.env.NEXT_PUBLIC_DEBUG === "true"

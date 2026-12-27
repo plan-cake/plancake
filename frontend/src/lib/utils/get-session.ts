@@ -5,8 +5,8 @@ import { cache } from "react";
 import { AccountDetails } from "@/features/account/type";
 import { getAuthCookieString } from "@/lib/utils/api/cookie-utils";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
-import { serverGet } from "@/lib/utils/api/server-fetch";
+import { toApiError } from "@/lib/utils/api/errors";
+import { serverGet } from "@/lib/utils/api/server";
 
 export type Session =
   | { isLoggedIn: true; user: AccountDetails }
@@ -45,7 +45,7 @@ export const getSession = cache(async (): Promise<Session> => {
       },
     };
   } catch (e) {
-    const error = e as ApiErrorResponse;
+    const error = toApiError(e);
 
     if (error.status === 401 || error.status === 403) {
       return { isLoggedIn: false, user: null };

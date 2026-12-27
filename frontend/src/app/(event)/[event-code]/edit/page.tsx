@@ -1,10 +1,12 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import ErrorPage from "@/components/error-page";
 import { EventCodePageProps } from "@/features/event/code-page-props";
 import SyncEventCodeUrl from "@/features/event/components/sync-event-code-url";
 import EventEditor from "@/features/event/editor/editor";
 import { getCachedEventDetails } from "@/features/event/editor/fetch-data";
+import { toPageError } from "@/lib/utils/api/page-error";
 import { processEventData } from "@/lib/utils/api/processors/process-event-data";
 import { constructMetadata } from "@/lib/utils/construct-metadata";
 
@@ -13,7 +15,7 @@ export async function generateMetadata({
 }: EventCodePageProps): Promise<Metadata> {
   const { "event-code": eventCode } = await params;
 
-  const initialEventData = await getCachedEventDetails(eventCode);
+  const { data: initialEventData } = await getCachedEventDetails(eventCode);
 
   if (!initialEventData) {
     return constructMetadata(
@@ -37,9 +39,13 @@ export default async function Page({ params }: EventCodePageProps) {
     notFound();
   }
 
-  const eventData = await getCachedEventDetails(eventCode);
-  const { trueCode, eventName, eventRange, timeslots } =
-    processEventData(eventData);
+  const eventResult = await getCachedEventDetails(eventCode);
+  if (eventResult.error) {
+    return <ErrorPage {...toPageError(eventResult.error)} />;
+  }
+  const { trueCode, eventName, eventRange, timeslots } = processEventData(
+    eventResult.data,
+  );
 
   return (
     <>

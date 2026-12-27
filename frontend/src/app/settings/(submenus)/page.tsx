@@ -11,9 +11,9 @@ import { useSettingsAccount } from "@/features/account/settings/context";
 import ActionButton from "@/features/button/components/action";
 import { useToast } from "@/features/system-feedback/toast/context";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { toApiError } from "@/lib/utils/api/errors";
 import { cn } from "@/lib/utils/classname";
 
 export default function Page() {
@@ -41,7 +41,7 @@ export default function Page() {
           addToast("success", MESSAGES.SUCCESS_DEFAULT_NAME_SAVED);
           router.refresh();
         } catch (e) {
-          const error = e as ApiErrorResponse;
+          const error = toApiError(e);
           addToast("error", error.formattedMessage);
         }
       } else {
@@ -51,7 +51,7 @@ export default function Page() {
           addToast("success", MESSAGES.SUCCESS_DEFAULT_NAME_REMOVED);
           router.refresh();
         } catch (e) {
-          const error = e as ApiErrorResponse;
+          const error = toApiError(e);
           addToast("error", error.formattedMessage);
         }
       }

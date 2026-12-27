@@ -1,11 +1,17 @@
 import { redirect } from "next/navigation";
 
 import ClientPage from "@/app/guest-import/import/page-client";
+import ErrorPage from "@/components/error-page";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { serverGet } from "@/lib/utils/api/server-fetch";
+import { toPageError } from "@/lib/utils/api/page-error";
+import { safeServerGet } from "@/lib/utils/api/server";
 
 export default async function Page() {
-  const guestData = await serverGet(ROUTES.guestImport.getData);
+  const result = await safeServerGet(ROUTES.guestImport.getData);
+  if (result.error) {
+    return <ErrorPage {...toPageError(result.error)} />;
+  }
+  const guestData = result.data;
 
   if (
     guestData.created_events.length === 0 &&

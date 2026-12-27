@@ -14,9 +14,9 @@ import { DONT_SHOW_AGAIN_KEY } from "@/features/guest-import/constants";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { toApiError } from "@/lib/utils/api/errors";
 import { getSafeRedirectUrl } from "@/lib/utils/url";
 
 export default function Page() {
@@ -85,13 +85,13 @@ export default function Page() {
       router.refresh();
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.rateLimited) {
+      const error = toApiError(e);
+      if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.data.error.email) {
-        handleError("email", error.data.error.email[0]);
-      } else if (error.data.error.password) {
-        handleError("password", error.data.error.password[0]);
+      } else if (error.fieldError("email")) {
+        handleError("email", error.fieldError("email")!);
+      } else if (error.fieldError("password")) {
+        handleError("password", error.fieldError("password")!);
       } else {
         handleError("api", error.formattedMessage);
       }

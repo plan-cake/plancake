@@ -6,9 +6,9 @@ import { OTP_LENGTH } from "@/features/otp/constants";
 import { useToast } from "@/features/system-feedback/toast/context";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { ERROR_CODES, toApiError } from "@/lib/utils/api/errors";
 
 export type RegisterStep = "REGISTRATION" | "OTP" | "SUCCESS";
 
@@ -103,17 +103,17 @@ export function useRegisterFlow() {
       setStep("OTP");
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.rateLimited) {
+      const error = toApiError(e);
+      if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.captchaFailed) {
+      } else if (error.hasCode(ERROR_CODES.CAPTCHA_FAILED)) {
         // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
         return false;
-      } else if (error.data.error.email) {
-        handleError("email", error.data.error.email[0]);
-      } else if (error.data.error.password) {
-        handleError("password", error.data.error.password[0]);
+      } else if (error.fieldError("email")) {
+        handleError("email", error.fieldError("email")!);
+      } else if (error.fieldError("password")) {
+        handleError("password", error.fieldError("password")!);
       } else {
         handleError("api", error.formattedMessage);
       }
@@ -150,11 +150,11 @@ export function useRegisterFlow() {
       setStep("SUCCESS");
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.rateLimited) {
+      const error = toApiError(e);
+      if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.data.error.verification_code) {
-        handleError("verificationCode", error.data.error.verification_code[0]);
+      } else if (error.fieldError("verification_code")) {
+        handleError("verificationCode", error.fieldError("verification_code")!);
       } else {
         handleError("api", error.formattedMessage);
       }

@@ -17,9 +17,9 @@ import {
   useToast,
 } from "@/features/system-feedback";
 import Tooltip from "@/features/system-feedback/tooltip/base";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { toApiError } from "@/lib/utils/api/errors";
 import { GuestData } from "@/lib/utils/api/types";
 import { cn } from "@/lib/utils/classname";
 
@@ -84,7 +84,7 @@ export default function ClientPage({ guestData }: { guestData: GuestData }) {
       router.push("/dashboard");
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
+      const error = toApiError(e);
       addToast(
         "error",
         error.formattedMessage ||

@@ -6,9 +6,9 @@ import { OTP_LENGTH } from "@/features/otp/constants";
 import { useToast } from "@/features/system-feedback";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { ERROR_CODES, toApiError } from "@/lib/utils/api/errors";
 
 export type PasswordResetStep = "EMAIL" | "OTP" | "RESET" | "SUCCESS";
 
@@ -99,15 +99,15 @@ export function useResetPasswordFlow() {
       }
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.captchaFailed) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.CAPTCHA_FAILED)) {
         // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
         return false;
-      } else if (error.rateLimited) {
+      } else if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.data.error.email) {
-        handleError("email", error.data.error.email[0]);
+      } else if (error.fieldError("email")) {
+        handleError("email", error.fieldError("email")!);
       } else {
         handleError("api", error.formattedMessage);
       }
@@ -141,11 +141,11 @@ export function useResetPasswordFlow() {
       setStep("RESET");
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.rateLimited) {
+      const error = toApiError(e);
+      if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.data.error.verification_code) {
-        handleError("verificationCode", error.data.error.verification_code[0]);
+      } else if (error.fieldError("verification_code")) {
+        handleError("verificationCode", error.fieldError("verification_code")!);
       } else {
         handleError("api", error.formattedMessage);
       }
@@ -185,12 +185,14 @@ export function useResetPasswordFlow() {
       setStep("SUCCESS");
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.data?.error?.["new_password"]) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.PASSWORD_REUSED)) {
         handleError("newPassword", MESSAGES.ERROR_PASSWORD_REUSE);
-      } else if (error.rateLimited) {
+      } else if (error.hasCode(ERROR_CODES.PASSWORD_WEAK)) {
+        handleError("newPassword", MESSAGES.ERROR_PASSWORD_WEAK);
+      } else if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.data?.error?.reset_token) {
+      } else if (error.hasCode(ERROR_CODES.INVALID_RESET_TOKEN)) {
         await handleTokenExpired();
       } else {
         handleError("api", error.formattedMessage);

@@ -33,9 +33,9 @@ import ShortcutTrigger from "@/features/system-feedback/hotkeys/components/short
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
 import { useViewTransition } from "@/lib/hooks/use-view-transition";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { ERROR_CODES, toApiError } from "@/lib/utils/api/errors";
 import { SelfAvailability } from "@/lib/utils/api/types";
 import { cn } from "@/lib/utils/classname";
 import {
@@ -150,9 +150,11 @@ export default function ClientPage({
         display_name: displayName,
       });
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.badRequest) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.NAME_TAKEN)) {
         handleError("displayName", MESSAGES.ERROR_NAME_TAKEN);
+      } else if (error.fieldError("display_name")) {
+        handleError("displayName", error.fieldError("display_name")!);
       } else {
         addToast("error", error.formattedMessage);
       }
@@ -238,7 +240,7 @@ export default function ClientPage({
           });
           addToast("success", MESSAGES.SUCCESS_DEFAULT_NAME_SAVED);
         } catch (e) {
-          const error = e as ApiErrorResponse;
+          const error = toApiError(e);
           addToast("error", error.formattedMessage);
           return false;
         }
@@ -277,12 +279,12 @@ export default function ClientPage({
       doViewTransition(`/${eventCode}`, GRID_ID_SELECTOR);
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.captchaFailed) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.CAPTCHA_FAILED)) {
         // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
         return false;
-      } else if (error.rateLimited) {
+      } else if (error.status === 429) {
         handleError(
           "rate_limit",
           error.formattedMessage || MESSAGES.ERROR_RATE_LIMIT,

@@ -10,6 +10,13 @@ import {
 export const MESSAGES = {
   // generic errors
   ERROR_GENERIC: "An error occurred. Please try again.",
+  ERROR_SERVICE_UNAVAILABLE: "Service unavailable, please try again later.",
+
+  // full-page error titles
+  ERROR_PAGE_TITLE: "Oops! Something went wrong.",
+  ERROR_PAGE_TITLE_SERVER: "Man :(",
+  ERROR_PAGE_TITLE_UNAVAILABLE: "Service Unavailable",
+  ERROR_PAGE_CRASH: "Something went wrong on our end. Please try again later.",
   ERROR_RATE_LIMIT: "Too many requests. Please try again later.",
   ERROR_CAPTCHA_FAILED: "CAPTCHA verification failed. Please try again.",
   ERROR_CAPTCHA_BLOCKED: "CAPTCHA blocked.",

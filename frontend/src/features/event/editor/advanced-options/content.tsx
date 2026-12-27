@@ -10,9 +10,9 @@ import {
 } from "@/features/event/editor/constants";
 import EventEditorField from "@/features/event/editor/field";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { ERROR_CODES, toApiError } from "@/lib/utils/api/errors";
 import { cn } from "@/lib/utils/classname";
 
 export default function AdvancedOptionsContent({
@@ -42,9 +42,11 @@ export default function AdvancedOptionsContent({
     try {
       await clientPost(ROUTES.event.checkCode, { custom_code: code });
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.status === 400) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.CODE_UNAVAILABLE)) {
         handleError("customCode", MESSAGES.ERROR_EVENT_CODE_TAKEN);
+      } else if (error.fieldError("custom_code")) {
+        handleError("customCode", error.fieldError("custom_code")!);
       } else {
         handleError("api", MESSAGES.ERROR_GENERIC);
       }

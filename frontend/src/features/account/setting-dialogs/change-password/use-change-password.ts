@@ -9,9 +9,9 @@ import { OTP_LENGTH } from "@/features/otp/constants";
 import { useToast } from "@/features/system-feedback";
 import { useFormErrors } from "@/lib/hooks/use-form-errors";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { ERROR_CODES, toApiError } from "@/lib/utils/api/errors";
 
 export type AuthedChangePasswordStep = "CHANGE" | "OTP" | "RESET";
 
@@ -131,8 +131,8 @@ export function useChangePasswordFlow() {
       }
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.captchaFailed) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.CAPTCHA_FAILED)) {
         // The widget opens its own challenge dialog, which provides a new token
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
         return false;
@@ -169,11 +169,11 @@ export function useChangePasswordFlow() {
       setStep("RESET");
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.rateLimited) {
+      const error = toApiError(e);
+      if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.data.error.verification_code) {
-        handleError("verificationCode", error.data.error.verification_code[0]);
+      } else if (error.fieldError("verification_code")) {
+        handleError("verificationCode", error.fieldError("verification_code")!);
       } else {
         handleError("api", error.formattedMessage);
       }
@@ -215,12 +215,14 @@ export function useChangePasswordFlow() {
       router.refresh();
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.data?.error?.["new_password"]) {
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.PASSWORD_REUSED)) {
         handleError("newPassword", MESSAGES.ERROR_PASSWORD_REUSE);
-      } else if (error.rateLimited) {
+      } else if (error.hasCode(ERROR_CODES.PASSWORD_WEAK)) {
+        handleError("newPassword", MESSAGES.ERROR_PASSWORD_WEAK);
+      } else if (error.status === 429) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.data?.error?.reset_token) {
+      } else if (error.hasCode(ERROR_CODES.INVALID_RESET_TOKEN)) {
         await handleTokenExpired();
       } else {
         handleError("api", error.formattedMessage);
@@ -259,11 +261,13 @@ export function useChangePasswordFlow() {
       router.refresh();
       return true;
     } catch (e) {
-      const error = e as ApiErrorResponse;
-      if (error.data?.error?.["password"])
+      const error = toApiError(e);
+      if (error.hasCode(ERROR_CODES.PASSWORD_INCORRECT))
         handleError("currentPassword", MESSAGES.ERROR_PASSWORD_WRONG);
-      else if (error.data?.error?.["new_password"])
+      else if (error.hasCode(ERROR_CODES.PASSWORD_REUSED))
         handleError("newPassword", MESSAGES.ERROR_PASSWORD_REUSE);
+      else if (error.hasCode(ERROR_CODES.PASSWORD_WEAK))
+        handleError("newPassword", MESSAGES.ERROR_PASSWORD_WEAK);
       else handleError("api", error.formattedMessage);
       return false;
     }

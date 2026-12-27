@@ -1,10 +1,16 @@
+import ErrorPage from "@/components/error-page";
 import ChangePasswordDialog from "@/features/account/setting-dialogs/change-password/main-dialog";
 import SessionManager from "@/features/account/settings/security/components/session-manager";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { serverGet } from "@/lib/utils/api/server-fetch";
+import { toPageError } from "@/lib/utils/api/page-error";
+import { safeServerGet } from "@/lib/utils/api/server";
 
 export default async function Page() {
-  const activeSessions = await serverGet(ROUTES.account.getActiveSessions);
+  const result = await safeServerGet(ROUTES.account.getActiveSessions);
+  if (result.error) {
+    return <ErrorPage {...toPageError(result.error)} />;
+  }
+  const activeSessions = result.data;
 
   return (
     <div className="flex flex-col gap-6">

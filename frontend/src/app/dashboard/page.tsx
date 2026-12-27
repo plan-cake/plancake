@@ -1,11 +1,11 @@
 import { Metadata } from "next";
 
 import ClientPage from "@/app/dashboard/page-client";
+import ErrorPage from "@/components/error-page";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
-import handleErrorResponse from "@/lib/utils/api/handle-api-error";
+import { toPageError } from "@/lib/utils/api/page-error";
 import { processDashboardData } from "@/lib/utils/api/processors/process-dashboard-data";
-import { serverGet } from "@/lib/utils/api/server-fetch";
+import { safeServerGet } from "@/lib/utils/api/server";
 import { constructMetadata } from "@/lib/utils/construct-metadata";
 import { getSession } from "@/lib/utils/get-session";
 
@@ -18,14 +18,12 @@ export function generateMetadata(): Metadata {
 
 export default async function Page() {
   const session = await getSession();
-  try {
-    const eventData = await serverGet(ROUTES.dashboard.get, undefined, {
-      cache: "no-store",
-    });
-    const processedData = processDashboardData(eventData);
-    return <ClientPage {...processedData} logged_in={session.isLoggedIn} />;
-  } catch (e) {
-    const error = e as ApiErrorResponse;
-    handleErrorResponse(error.status, error.data);
+  const result = await safeServerGet(ROUTES.dashboard.get, undefined, {
+    cache: "no-store",
+  });
+  if (result.error) {
+    return <ErrorPage {...toPageError(result.error)} />;
   }
+  const processedData = processDashboardData(result.data);
+  return <ClientPage {...processedData} logged_in={session.isLoggedIn} />;
 }

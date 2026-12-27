@@ -2,10 +2,14 @@ import { headers } from "next/headers";
 
 import { getAuthCookieString } from "@/lib/utils/api/cookie-utils";
 import { InferReq, InferRes } from "@/lib/utils/api/endpoints";
-import { fetchJson } from "@/lib/utils/api/fetch-wrapper";
+import { ApiErrorResponse, toApiError } from "@/lib/utils/api/errors";
+import { fetchJson } from "@/lib/utils/api/fetch-json";
 
 /**
- * Extracts headers for User-Agent and X-Forwarded-For from the incoming request
+ * Gets the user's browser info and IP address from the incoming request, so the API
+ * sees the user's details instead of our server's.
+ *
+ * @returns The headers to send to the API.
  */
 async function getForwardedHeaders(): Promise<Record<string, string>> {
   const headerList = await headers();
@@ -21,11 +25,15 @@ async function getForwardedHeaders(): Promise<Record<string, string>> {
 }
 
 /**
- * Performs a GET request to the specified API endpoint from the server.
- * @param endpoint The endpoint to send the request to from the `ROUTES` object.
- * @param params An object with key-value pairs to be converted into query parameters.
- * @param options Optional fetch options to override defaults.
- * @returns The JSON response from the API, typed according to the `ROUTES` interface.
+ * Sends a GET request to the API from the server, as the current user.
+ *
+ * For loading a page's data, use `safeServerGet` instead.
+ *
+ * @param endpoint The endpoint to call, from `ROUTES`.
+ * @param params The query parameters to send.
+ * @param options Fetch options to override the defaults.
+ * @returns The API's response.
+ * @throws {ApiErrorResponse} If the request fails.
  */
 export async function serverGet<T extends { url: string }>(
   endpoint: T,
@@ -57,12 +65,42 @@ export async function serverGet<T extends { url: string }>(
   return (await fetchJson(url, requestOptions)) as InferRes<T>;
 }
 
+export type ServerResult<T> =
+  | { data: T; error: null }
+  | { data: null; error: ApiErrorResponse };
+
 /**
- * Performs a POST request to the specified API endpoint from the server.
- * @param endpoint The endpoint to send the request to from the `ROUTES` object.
- * @param body An object representing the JSON body to be sent with the request.
- * @param options Optional fetch options to override defaults.
- * @returns The JSON response from the API, typed according to the `ROUTES` interface.
+ * Like `serverGet`, but returns the error instead of throwing it. Use this to load a
+ * page's data, so the page can show the error with `ErrorPage`.
+ *
+ * Pages can't just throw the error: in production, Next.js hides the error's message,
+ * so the user would only see a generic error.
+ *
+ * @param endpoint The endpoint to call, from `ROUTES`.
+ * @param params The query parameters to send.
+ * @param options Fetch options to override the defaults.
+ * @returns The data, or the error if the request failed.
+ */
+export async function safeServerGet<T extends { url: string }>(
+  endpoint: T,
+  params?: InferReq<T>,
+  options?: RequestInit,
+): Promise<ServerResult<InferRes<T>>> {
+  try {
+    return { data: await serverGet(endpoint, params, options), error: null };
+  } catch (e) {
+    return { data: null, error: toApiError(e) };
+  }
+}
+
+/**
+ * Sends a POST request to the API from the server, as the current user.
+ *
+ * @param endpoint The endpoint to call, from `ROUTES`.
+ * @param body The data to send.
+ * @param options Fetch options to override the defaults.
+ * @returns The API's response.
+ * @throws {ApiErrorResponse} If the request fails.
  */
 export async function serverPost<T extends { url: string }>(
   endpoint: T,

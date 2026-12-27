@@ -11,9 +11,9 @@ import LinkButton from "@/features/button/components/link";
 import { useHeader } from "@/features/header/context";
 import { useToast } from "@/features/system-feedback";
 import { MESSAGES } from "@/lib/messages";
-import { clientPost } from "@/lib/utils/api/client-fetch";
+import { clientPost } from "@/lib/utils/api/client";
 import { ROUTES } from "@/lib/utils/api/endpoints";
-import { ApiErrorResponse } from "@/lib/utils/api/fetch-wrapper";
+import { toApiError } from "@/lib/utils/api/errors";
 
 export default function AccountButton({
   accountDetails,
@@ -34,7 +34,7 @@ export default function AccountButton({
       router.push("/login");
       router.refresh();
     } catch (e) {
-      const error = e as ApiErrorResponse;
+      const error = toApiError(e);
       console.error("Logout error:", error);
       addToast("error", error.formattedMessage);
     }
