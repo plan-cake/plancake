@@ -2,6 +2,8 @@
 
 import { cache } from "react";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { AccountDetails } from "@/features/account/type";
 import { getAuthCookieString } from "@/lib/utils/api/cookie-utils";
 import { ROUTES } from "@/lib/utils/api/endpoints";
@@ -21,6 +23,9 @@ export type Session =
  * uses `cache: "no-store"` for the underlying fetch request to ensure that session
  * data is never shared across different requests or users, guaranteeing fresh
  * authentication checks.
+ *
+ * If the session can't be checked because of an error, the user is treated as logged
+ * out.
  */
 export const getSession = cache(async (): Promise<Session> => {
   const cookieString = await getAuthCookieString();
@@ -45,12 +50,16 @@ export const getSession = cache(async (): Promise<Session> => {
       },
     };
   } catch (e) {
+    // Let Next.js's own signals through, which it sends by throwing
+    unstable_rethrow(e);
     const error = toApiError(e);
 
-    if (error.status === 401 || error.status === 403) {
-      return { isLoggedIn: false, user: null };
+    // If the session can't be checked (e.g. the backend is down), the user is treated
+    // as logged out instead of crashing every page. Pages that need the backend will
+    // display their own errors
+    if (error.status !== 401 && error.status !== 403) {
+      console.error("Couldn't check the session:", error.status, error.data);
     }
-
-    throw error;
+    return { isLoggedIn: false, user: null };
   }
 });

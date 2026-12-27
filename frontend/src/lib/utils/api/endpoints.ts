@@ -51,12 +51,22 @@ type CaptchaToken = {
 export type InferReq<T> = T extends { __req: infer R } ? R : never;
 export type InferRes<T> = T extends { __res: infer R } ? R : never;
 
+/**
+ * Every API endpoint the frontend calls.
+ *
+ * The `@throws` notes list the errors an endpoint returns on purpose, as
+ * `status code - when`. The code is what to check with `hasCode`, if there is one. On top
+ * of those, any endpoint can return 400 for invalid input, 429 if rate limited, and
+ * 500 or 503 if something goes wrong on the server. Endpoints that need an account
+ * return 401 if the user isn't logged in.
+ */
 export const ROUTES = {
   auth: {
     /**
      * Registers a new user account that cannot be used until the email is verified.
      * @method POST
-     * @throws 400 - If the password is not strong enough.
+     * @throws 400 password_weak - If the password is not strong enough.
+     * @throws 400 captcha_failed - If the CAPTCHA check fails.
      */
     register: route<MessageResponse, RegisterData & CaptchaToken>(
       "/auth/register/",
@@ -72,8 +82,8 @@ export const ROUTES = {
     /**
      * Logs in a user account.
      * @method POST
-     * @throws 400 - If the user is already logged in.
      * @throws 400 - If the email or password is incorrect.
+     * @throws 409 conflict - If the user is already logged in.
      */
     login: route<AccountData, LoginData>("/auth/login/"),
     /**
@@ -85,6 +95,7 @@ export const ROUTES = {
     /**
      * Starts the password reset process by sending a password reset email.
      * @method POST
+     * @throws 400 captcha_failed - If the CAPTCHA check fails.
      */
     startPasswordReset: route<MessageResponse, Email & CaptchaToken>(
       "/auth/start-password-reset/",
@@ -93,6 +104,7 @@ export const ROUTES = {
      * Exchanges a password reset code for a password reset token.
      * @method POST
      * @throws 400 - If the verification code is invalid.
+     * @throws 400 - If the email doesn't match the logged-in account.
      */
     checkPasswordResetCode: route<
       PasswordResetToken,
@@ -101,9 +113,9 @@ export const ROUTES = {
     /**
      * Given a valid password reset token, resets the password for a user account.
      * @method POST
-     * @throws 400 - If the new password is not strong enough.
-     * @throws 400 - If the new password is the same as the old password.
-     * @throws 400 - If the reset token is invalid.
+     * @throws 400 password_weak - If the new password is not strong enough.
+     * @throws 400 password_reused - If the new password is the same as the old one.
+     * @throws 400 invalid_reset_token - If the reset token is invalid or expired.
      */
     resetPassword: route<MessageResponse, PasswordResetData>(
       "/auth/reset-password/",
@@ -119,7 +131,8 @@ export const ROUTES = {
      * Creates a 'date' type event.
      * @method POST
      * @throws 400 - If the timeslots are invalid.
-     * @throws 400 - If the custom code is not available or invalid.
+     * @throws 400 code_unavailable - If the custom code is taken.
+     * @throws 400 captcha_failed - If the CAPTCHA check fails.
      */
     dateCreate: route<EventCode, NewEventData & CaptchaToken>(
       "/event/date-create/",
@@ -128,7 +141,8 @@ export const ROUTES = {
      * Creates a 'week' type event.
      * @method POST
      * @throws 400 - If the timeslots are invalid.
-     * @throws 400 - If the custom code is not available or invalid.
+     * @throws 400 code_unavailable - If the custom code is taken.
+     * @throws 400 captcha_failed - If the CAPTCHA check fails.
      */
     weekCreate: route<EventCode, NewEventData & CaptchaToken>(
       "/event/week-create/",
@@ -137,7 +151,8 @@ export const ROUTES = {
      * Creates a 'calendar' type event.
      * @method POST
      * @throws 400 - If the timeslots are invalid.
-     * @throws 400 - If the custom code is not available or invalid.
+     * @throws 400 code_unavailable - If the custom code is taken.
+     * @throws 400 captcha_failed - If the CAPTCHA check fails.
      */
     calendarCreate: route<EventCode, NewEventData & CaptchaToken>(
       "/event/calendar-create/",
@@ -145,28 +160,34 @@ export const ROUTES = {
     /**
      * Checks if a custom event code is available for use.
      * @method POST
-     * @throws 400 - If the custom code is not available or invalid.
+     * @throws 400 code_unavailable - If the custom code is taken.
      */
     checkCode: route<MessageResponse, CustomCode>("/event/check-code/"),
     /**
      * Edits the details of a 'date' type event.
      * @method POST
      * @throws 400 - If the timeslots are invalid.
-     * @throws 404 - If the user is not the creator of the event.
+     * @throws 401 - If the user isn't logged in or a guest.
+     * @throws 403 - If the user is not the creator of the event.
+     * @throws 404 - If the event doesn't exist.
      */
     dateEdit: route<MessageResponse, EventEditData>("/event/date-edit/"),
     /**
      * Edits the details of a 'week' type event.
      * @method POST
      * @throws 400 - If the timeslots are invalid.
-     * @throws 404 - If the user is not the creator of the event.
+     * @throws 401 - If the user isn't logged in or a guest.
+     * @throws 403 - If the user is not the creator of the event.
+     * @throws 404 - If the event doesn't exist.
      */
     weekEdit: route<MessageResponse, EventEditData>("/event/week-edit/"),
     /**
      * Edits the details of a 'calendar' type event.
      * @method POST
      * @throws 400 - If the timeslots are invalid.
-     * @throws 404 - If the user is not the creator of the event.
+     * @throws 401 - If the user isn't logged in or a guest.
+     * @throws 403 - If the user is not the creator of the event.
+     * @throws 404 - If the event doesn't exist.
      */
     calendarEdit: route<MessageResponse, EventEditData>(
       "/event/calendar-edit/",
@@ -174,14 +195,15 @@ export const ROUTES = {
     /**
      * Deletes an event.
      * @method POST
+     * @throws 401 - If the user isn't logged in or a guest.
      * @throws 403 - If the user is not the creator of the event.
-     * @throws 404 - If the event code is invalid.
+     * @throws 404 - If the event doesn't exist.
      */
     delete: route<MessageResponse, EventCode>("/event/delete/"),
     /**
      * Gets the details of an event, not including availability.
      * @method GET
-     * @throws 404 - If the event code is invalid.
+     * @throws 404 - If the event doesn't exist.
      */
     getDetails: route<EventDetails, EventCode>("/event/get-details/"),
   },
@@ -189,9 +211,11 @@ export const ROUTES = {
     /**
      * Adds availability for the current user to an event.
      * @method POST
-     * @throws 400 - If the display name is unavailable.
-     * @throws 400 - If the timeslots are invalid.
-     * @throws 404 - If the event code is invalid.
+     * @throws 400 name_taken - If the display name is taken.
+     * @throws 400 captcha_failed - If the CAPTCHA check fails.
+     * @throws 404 - If the event doesn't exist.
+     * @throws 409 conflict - If the timeslots don't match the event (e.g. it was just
+     * edited).
      */
     add: route<MessageResponse, AvailabilityAddData & CaptchaToken>(
       "/availability/add/",
@@ -199,8 +223,8 @@ export const ROUTES = {
     /**
      * Checks if a display name is available for the current user in an event.
      * @method POST
-     * @throws 400 - If the display name is unavailable.
-     * @throws 404 - If the event code is invalid.
+     * @throws 400 name_taken - If the display name is taken.
+     * @throws 404 - If the event doesn't exist.
      */
     checkDisplayName: route<MessageResponse, EventDisplayNameData>(
       "/availability/check-display-name/",
@@ -208,29 +232,29 @@ export const ROUTES = {
     /**
      * Gets the availability of the current user for an event.
      * @method GET
-     * @throws 400 - If the user is not a participant in the event.
-     * @throws 404 - If the event code is invalid.
+     * @throws 403 not_participant - If the user hasn't added availability to the event.
+     * @throws 404 - If the event doesn't exist.
      */
     getSelf: route<SelfAvailability, EventCode>("/availability/get-self/"),
     /**
      * Gets the availability of all participants for an event.
      * @method GET
-     * @throws 404 - If the event code is invalid.
+     * @throws 404 - If the event doesn't exist.
      */
     getAll: route<AllAvailability, EventCode>("/availability/get-all/"),
     /**
      * Removes the availability of the current user from an event.
      * @method POST
-     * @throws 400 - If the user is not a participant in the event.
-     * @throws 404 - If the event code is invalid.
+     * @throws 403 not_participant - If the user hasn't added availability to the event.
+     * @throws 404 - If the event doesn't exist.
      */
     removeSelf: route<MessageResponse, EventCode>("/availability/remove-self/"),
     /**
      * Removes the availability of a participant from an event.
      * @method POST
+     * @throws 401 - If the user isn't logged in or a guest.
      * @throws 403 - If the user is not the creator of the event.
-     * @throws 404 - If the participant does not exist.
-     * @throws 404 - If the event code is invalid.
+     * @throws 404 - If the event or the participant doesn't exist.
      */
     remove: route<MessageResponse, EventDisplayNameData>(
       "/availability/remove/",
@@ -264,8 +288,8 @@ export const ROUTES = {
     /**
      * Terminates an active session for the current user.
      * @method POST
-     * @throws 400 - If the session ID is for the current session.
-     * @throws 404 - If the session ID is invalid.
+     * @throws 400 - If the session is the current session.
+     * @throws 404 - If the session doesn't exist.
      */
     terminateSession: route<MessageResponse, SessionId>(
       "/account/terminate-session/",
@@ -279,9 +303,9 @@ export const ROUTES = {
      * Changes the password for the current user account. If `prune_sessions` is true, all
      * other sessions for the user will be removed.
      * @method POST
-     * @throws 400 - If the current password is incorrect.
-     * @throws 400 - If the new password is not strong enough.
-     * @throws 400 - If the new password is the same as the old password.
+     * @throws 400 password_incorrect - If the current password is incorrect.
+     * @throws 400 password_weak - If the new password is not strong enough.
+     * @throws 400 password_reused - If the new password is the same as the old one.
      */
     changePassword: route<MessageResponse, PasswordChangeData>(
       "/account/change-password/",
@@ -290,7 +314,7 @@ export const ROUTES = {
      * Deletes the current user account, including all created events and participation
      * data.
      * @method POST
-     * @throws 400 - If the password is incorrect.
+     * @throws 400 password_incorrect - If the password is incorrect.
      */
     deleteAccount: route<MessageResponse, Password>("/account/delete-account/"),
   },
@@ -309,8 +333,8 @@ export const ROUTES = {
      * Imports the guest user's data into the logged-in user's account, resolving any
      * availability submission conflicts based on the provided choices.
      * @method POST
-     * @throws 400 - If there is no guest data found.
-     * @throws 400 - If the availability choices do not match the guest submissions.
+     * @throws 400 - If the availability choices don't match the guest's submissions.
+     * @throws 404 - If there is no guest data to import.
      */
     importData: route<MessageResponse, GuestImportData>(
       "/guest-import/import-data/",

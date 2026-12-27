@@ -95,12 +95,9 @@ export function useLiveUpdates(
         async onopen(response) {
           if (!response.ok) {
             if (response.status === 503) {
-              const errorData = await response.json();
               addToast(
                 "info",
-                (errorData?.error?.general?.[0] ||
-                  "Live updates are currently unavailable.") +
-                  " Refresh the page to retry.",
+                "Live updates are currently unavailable. Refresh the page to retry.",
                 {
                   isPersistent: true,
                 },

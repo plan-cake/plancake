@@ -285,10 +285,7 @@ export default function ClientPage({
         handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
         return false;
       } else if (error.status === 429) {
-        handleError(
-          "rate_limit",
-          error.formattedMessage || MESSAGES.ERROR_RATE_LIMIT,
-        );
+        handleError("rate_limit", error.formattedMessage);
       } else {
         addToast("error", error.formattedMessage);
       }

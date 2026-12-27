@@ -1,9 +1,18 @@
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 
 import { getAuthCookieString } from "@/lib/utils/api/cookie-utils";
 import { InferReq, InferRes } from "@/lib/utils/api/endpoints";
 import { ApiErrorResponse, toApiError } from "@/lib/utils/api/errors";
 import { fetchJson } from "@/lib/utils/api/fetch-json";
+
+/**
+ * What a server action returns. Server actions can't throw errors to the browser, so
+ * they report failure with a message to show instead.
+ */
+export type ActionResult =
+  | { success: true }
+  | { success: false; error: string };
 
 /**
  * Gets the user's browser info and IP address from the incoming request, so the API
@@ -89,6 +98,7 @@ export async function safeServerGet<T extends { url: string }>(
   try {
     return { data: await serverGet(endpoint, params, options), error: null };
   } catch (e) {
+    unstable_rethrow(e);
     return { data: null, error: toApiError(e) };
   }
 }

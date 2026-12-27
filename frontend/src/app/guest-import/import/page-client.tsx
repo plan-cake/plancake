@@ -85,11 +85,7 @@ export default function ClientPage({ guestData }: { guestData: GuestData }) {
       return true;
     } catch (e) {
       const error = toApiError(e);
-      addToast(
-        "error",
-        error.formattedMessage ||
-          "Something went wrong with your request. Please refresh the page and try again.",
-      );
+      addToast("error", error.formattedMessage);
       return false;
     }
   };

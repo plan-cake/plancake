@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/lib/utils/api/endpoints";
 import { toApiError } from "@/lib/utils/api/errors";
-import { serverPost } from "@/lib/utils/api/server";
+import { ActionResult, serverPost } from "@/lib/utils/api/server";
 
-export async function deleteEvent(eventCode: string) {
+export async function deleteEvent(eventCode: string): Promise<ActionResult> {
   try {
     await serverPost(
       ROUTES.event.delete,
