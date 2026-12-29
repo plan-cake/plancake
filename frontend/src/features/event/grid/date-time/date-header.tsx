@@ -21,6 +21,7 @@ interface DateHeaderProps {
     startGap: boolean;
     endGap: boolean;
     middleGaps: Set<number>;
+    endSpacerSize: number;
   };
   scrollbarPresent?: boolean;
   isStatic?: boolean;
@@ -191,6 +192,7 @@ export default function DateHeader({
               className="absolute inset-0 flex h-full w-full items-center"
             >
               {dateBlockGaps.startGap && <div className="w-2" />}
+
               {visibleDays.map(({ dayDisplay }, i) => {
                 const [weekday, month, day] = dayDisplay.split(" ");
                 return (
@@ -230,7 +232,12 @@ export default function DateHeader({
                   </Fragment>
                 );
               })}
+
               {dateBlockGaps.endGap && <div className="w-2" />}
+
+              {!!dateBlockGaps.endSpacerSize && (
+                <div style={{ flex: dateBlockGaps.endSpacerSize }} />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
