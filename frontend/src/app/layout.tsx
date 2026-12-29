@@ -32,6 +32,9 @@ export function generateMetadata(): Metadata {
     "Stacking up perfect plans has never been easier. Plancake is the simplest way to coordinate availability and schedule group meetings for free.";
 
   return {
+    metadataBase: new URL(process.env.BASE_URL!),
+    // "./" resolves to each page's own path without a query string
+    alternates: { canonical: "./" },
     title: "Plancake - Stacking up perfect plans",
     description: description,
     keywords: [
