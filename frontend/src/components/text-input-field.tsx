@@ -8,39 +8,61 @@ import PasswordCriteria from "@/features/auth/components/password-criteria";
 import { cn } from "@/lib/utils/classname";
 
 type FieldType = "text" | "email" | "password";
-type FieldStyle = "outlined" | "inline";
 
-export type TextInputFieldProps = {
+type BaseProps = {
   id: string;
   type: FieldType;
   label: string;
   value: string;
-  onChange: (value: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
-  style?: FieldStyle;
+  disabled?: boolean;
   error?: string;
+  hideErrorIcon?: boolean;
   className?: string;
   showPasswordCriteria?: boolean;
   passwordCriteria?: { [key: string]: boolean };
   placeholder?: string;
-  maxLength?: {
-    length: number;
-    error: string;
-  };
 };
+
+type LengthProps =
+  | {
+      maxLength: number;
+      onChange: (value: string, lengthError: boolean) => void;
+    }
+  | {
+      maxLength?: never;
+      onChange: (value: string) => void;
+    };
+
+type OutlinedProps = {
+  fieldStyle: "outlined";
+  inlineErrorPosition?: never;
+};
+
+type InlineProps = {
+  fieldStyle: "inline";
+  inlineErrorPosition?: "top" | "bottom";
+};
+
+type TextInputFieldProps = BaseProps &
+  (OutlinedProps | InlineProps) &
+  LengthProps;
 
 export default function TextInputField(props: TextInputFieldProps) {
   const {
     id,
     type,
+    fieldStyle,
     label,
     value,
     onChange,
     onFocus,
     onBlur,
+    disabled = false,
     error,
-    style,
+    hideErrorIcon = false,
+    inlineErrorPosition = "bottom",
     className,
     showPasswordCriteria = false,
     passwordCriteria = {},
@@ -53,12 +75,14 @@ export default function TextInputField(props: TextInputFieldProps) {
   const isPassword = type === "password";
   const inputType = isPassword ? (showPassword ? "text" : "password") : type;
 
-  const isOutlined = style === "outlined";
-  const isInline = style === "inline";
-
-  // Character limit checking
-  const isOverLimit = maxLength ? value.length > maxLength.length : false;
-  const activeError = isOverLimit ? maxLength?.error : error;
+  const handleChange = (next: string) => {
+    const tooLong = maxLength && next.length > maxLength;
+    if (maxLength !== undefined) {
+      onChange(next, tooLong ? true : false);
+    } else {
+      onChange(next);
+    }
+  };
 
   const errorId = `${id}-error`;
 
@@ -66,7 +90,7 @@ export default function TextInputField(props: TextInputFieldProps) {
   const labelRef = useRef<HTMLLabelElement>(null);
   const [labelWidth, setLabelWidth] = useState(0);
   useEffect(() => {
-    if (!isOutlined) return;
+    if (fieldStyle === "inline") return;
 
     const measureLabel = () => {
       if (labelRef.current) {
@@ -84,81 +108,94 @@ export default function TextInputField(props: TextInputFieldProps) {
     return () => {
       window.removeEventListener("resize", measureLabel);
     };
-  }, [label, activeError, isOutlined]);
+  }, [label, error, fieldStyle]);
   const labelStartPos = "1rem"; // Equal to left-4
 
   // border element classes
   const borderClasses = cn(
     "pointer-events-none absolute inset-0 rounded-full",
     "border peer-focus:border-2",
-    activeError ? "border-error" : "border-foreground",
+    error ? "border-error" : "border-foreground",
   );
 
-  return (
-    <div className={cn(isInline ? "inline-block" : "w-full", className)}>
-      {/* --- inline error layout --- */}
-      {isInline && (
-        <p
-          id={errorId}
-          className={cn(
-            "text-error mb-1 flex items-center justify-end gap-1 text-xs",
-            activeError ? "visible" : "invisible",
-          )}
-          aria-live="polite"
-        >
-          {activeError ? activeError : "Error Placeholder"}
-        </p>
-      )}
+  const inlineError = (className?: string) =>
+    fieldStyle === "inline" && error ? (
+      <p
+        id={errorId}
+        className={cn(
+          "text-error flex items-center gap-1 text-sm font-normal",
+          hideErrorIcon && "px-1",
+          className,
+        )}
+        aria-live="polite"
+      >
+        {!hideErrorIcon && (
+          <TriangleAlertIcon
+            className="inline h-4 w-4 shrink-0"
+            strokeWidth={2}
+          />
+        )}
+        {error}
+      </p>
+    ) : null;
 
-      {isInline && (
+  return (
+    <div
+      className={cn(
+        // Anchor the field on the actual text field based on where the error is
+        fieldStyle === "inline" &&
+          (inlineErrorPosition === "top"
+            ? "inline-block"
+            : "inline-flex flex-col"),
+        "w-full",
+        disabled && "opacity-50",
+        className,
+      )}
+    >
+      {fieldStyle === "inline" && (
         <label htmlFor={id} className="sr-only">
           {label}
         </label>
       )}
 
-      <div
-        className={cn(
-          "relative",
-          isInline ? "inline-flex items-center" : "w-full",
-        )}
-      >
+      {inlineErrorPosition === "top" && inlineError()}
+
+      <div className="relative">
         {/* --- input field --- */}
         <input
           type={inputType}
           id={id}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
           onFocus={onFocus}
           onBlur={onBlur}
-          placeholder={isInline ? placeholder || label : " "} // triggers placeholder-shown state for floating label
-          aria-invalid={!!activeError}
-          aria-describedby={activeError ? errorId : undefined}
+          disabled={disabled}
+          // a space triggers the placeholder-shown state for the floating label
+          placeholder={fieldStyle === "inline" ? placeholder || label : " "}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
           className={cn(
-            "peer bg-transparent",
+            "peer w-full bg-transparent",
             "focus:outline-none",
-            isInline ? "inline-block w-auto border-b px-1" : "w-full py-2",
-            isInline
-              ? activeError
-                ? "border-error placeholder:text-error"
-                : "border-gray-400"
-              : isOutlined
-                ? // Transparent border for proper spacing, actual border handled separately
-                  "rounded-full border border-transparent px-4"
-                : "border-b-1 px-2",
+            fieldStyle === "inline"
+              ? "border-b-1 border-foreground/60 px-1"
+              : // Transparent border for proper spacing, actual border handled separately
+                "rounded-full border border-transparent px-4 py-2",
             isPassword && "pr-10",
+            disabled && "cursor-not-allowed",
           )}
         />
 
-        {/* --- border for outlined style --- */}
-        {/**
-         * There are two stacked borders, one with a cutout for the label (using a CSS
-         * mask) and another that fills that gap with a full border. The second border
-         * fades out when the label is floated.
-         *
-         * The size of the cutout is determined by the label width, measured with a ref.
-         */}
-        {isOutlined && (
+        {fieldStyle === "outlined" && (
           <>
+            {/* --- border for outlined style --- */}
+            {/**
+             * There are two stacked borders, one with a cutout for the label (using a CSS
+             * mask) and another that fills that gap with a full border. The second border
+             * fades out when the label is floated.
+             *
+             * The size of the cutout is determined by the label width, measured with a ref.
+             */}
             <div
               className={borderClasses}
               style={{
@@ -184,50 +221,42 @@ export default function TextInputField(props: TextInputFieldProps) {
                 "peer-autofill:opacity-0 peer-focus:opacity-0 peer-[:not(:placeholder-shown)]:opacity-0",
               )}
             />
+
+            {/* --- floating label --- */}
+            <label
+              htmlFor={id}
+              ref={labelRef}
+              id={error ? errorId : undefined}
+              className={cn(
+                "pointer-events-none absolute left-4 origin-[0_0] cursor-text select-none px-1",
+                "transition-[top,scale] duration-200 ease-in-out",
+                className,
+
+                // --- Floating Animation ---
+                // State when placeholder is shown (input is empty)
+                "peer-placeholder-shown:top-2.5 peer-placeholder-shown:scale-100",
+
+                // State when floated (on focus or when value exists)
+                "peer-focus:top-[-0.55rem] peer-focus:scale-75",
+                "peer-autofill:top-[-0.55rem] peer-autofill:scale-75",
+                "peer-[:not(:placeholder-shown)]:top-[-0.55rem] peer-[:not(:placeholder-shown)]:scale-75",
+
+                // colors
+                error
+                  ? "text-error" // error
+                  : "text-foreground/50", // default
+              )}
+            >
+              {error ? (
+                <span className="flex items-center gap-1">
+                  <TriangleAlertIcon className={className} aria-hidden="true" />
+                  {error}
+                </span>
+              ) : (
+                label
+              )}
+            </label>
           </>
-        )}
-
-        {/* --- floating label --- */}
-        {!isInline && (
-          <label
-            htmlFor={id}
-            ref={labelRef}
-            id={activeError ? errorId : undefined}
-            className={cn(
-              "pointer-events-none absolute origin-[0_0] cursor-text select-none px-1",
-              "transition-[top,scale] duration-200 ease-in-out",
-              isOutlined ? "left-4" : "left-1",
-              className,
-
-              // --- Floating Animation ---
-              // State when placeholder is shown (input is empty)
-              "peer-placeholder-shown:top-2.5 peer-placeholder-shown:scale-100",
-
-              // State when floated (on focus or when value exists)
-              "peer-focus:top-[-0.55rem] peer-focus:scale-75",
-              "peer-autofill:top-[-0.55rem] peer-autofill:scale-75",
-              "peer-[:not(:placeholder-shown)]:top-[-0.55rem] peer-[:not(:placeholder-shown)]:scale-75",
-              !isOutlined &&
-                "peer-autofill:top-[-1rem] peer-focus:top-[-1rem] peer-[:not(:placeholder-shown)]:top-[-1rem]",
-
-              // colors
-              activeError
-                ? "text-error" // error
-                : "text-foreground/50", // default
-            )}
-          >
-            {activeError ? (
-              <span className="flex items-center gap-1">
-                <TriangleAlertIcon
-                  className={`${className}`}
-                  aria-hidden="true"
-                />
-                {activeError}
-              </span>
-            ) : (
-              label
-            )}
-          </label>
         )}
 
         {/* --- trailing icon --- */}
@@ -245,6 +274,8 @@ export default function TextInputField(props: TextInputFieldProps) {
           </button>
         )}
       </div>
+
+      {inlineErrorPosition === "bottom" && inlineError("mt-1")}
 
       <PasswordCriteria
         open={showPasswordCriteria}
