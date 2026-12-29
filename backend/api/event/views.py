@@ -707,39 +707,40 @@ async def get_live_updates(request, event_code):
         )
 
     async def event_generator():
-        pubsub = client.pubsub()
-        await pubsub.subscribe(live_update_channel(event_code))
-
         try:
-            while True:
-                # Expire after 10 seconds to prevent stale counts if the server crashes
-                await client.expire(GLOBAL_COUNT, 10)
-                await client.expire(EVENT_COUNT, 10)
+            # The pubsub has its own connection, so using a with block closes it
+            async with client.pubsub() as pubsub:
+                await pubsub.subscribe(live_update_channel(event_code))
 
-                messages_exist = False
-
-                # Process all queued messages
                 while True:
-                    message = await pubsub.get_message(ignore_subscribe_messages=True)
-                    if not message:
-                        break
+                    # Expire after 10 seconds to avoid stale counts if the server crashes
+                    await client.expire(GLOBAL_COUNT, 10)
+                    await client.expire(EVENT_COUNT, 10)
 
-                    messages_exist = True
+                    messages_exist = False
 
-                    # Get the payload, add the user ID, and send it to the client
-                    event = json.loads(message["data"].decode("utf-8"))
-                    data = event["data"]
-                    data["is_you"] = event["user_id"] == user_id
-                    yield f"data: {json.dumps(data)}\n\n"
+                    # Process all queued messages
+                    while True:
+                        message = await pubsub.get_message(
+                            ignore_subscribe_messages=True
+                        )
+                        if not message:
+                            break
 
-                # If there are no messages, send a ping
-                if not messages_exist:
-                    # JavaScript ignores, but keeps connection alive for proxies
-                    yield ":\n\n"
+                        messages_exist = True
 
-                await asyncio.sleep(LIVE_UPDATES_HEARTBEAT_SECONDS)
-        except Exception:
-            await pubsub.unsubscribe(live_update_channel(event_code))
+                        # Get the payload, add the user ID, and send it to the client
+                        event = json.loads(message["data"].decode("utf-8"))
+                        data = event["data"]
+                        data["is_you"] = event["user_id"] == user_id
+                        yield f"data: {json.dumps(data)}\n\n"
+
+                    # If there are no messages, send a ping
+                    if not messages_exist:
+                        # JavaScript ignores, but keeps connection alive for proxies
+                        yield ":\n\n"
+
+                    await asyncio.sleep(LIVE_UPDATES_HEARTBEAT_SECONDS)
         finally:
             await client.decr(GLOBAL_COUNT)
             await client.decr(EVENT_COUNT)
