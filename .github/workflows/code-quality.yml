@@ -16,7 +16,7 @@ jobs:
   # and https://eslint.org
 
   eslint:
-    name: Run ESLint and Prettier
+    name: Run ESLint, Prettier, and TypeScript
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -58,3 +58,10 @@ jobs:
         with:
           sarif_file: frontend/eslint-results.sarif
           category: frontend-eslint
+
+      # next-env.d.ts and route types are gitignored, so generate them first
+      - name: Run TypeScript
+        if: success() || failure()
+        run: |
+          npx next typegen
+          npm run typecheck
