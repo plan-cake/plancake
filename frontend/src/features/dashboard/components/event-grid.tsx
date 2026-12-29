@@ -33,6 +33,7 @@ export default function EventGrid({ events, onDeleteEvent }: EventGridProps) {
               hotkey={hotkey}
               tooltipSide="top"
               allowTooltipCollisions
+              selector="[data-event-link]"
             >
               {event}
             </ShortcutTrigger>

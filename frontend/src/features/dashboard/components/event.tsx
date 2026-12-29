@@ -1,4 +1,4 @@
-import { MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   CalendarRangeIcon,
@@ -8,7 +8,6 @@ import {
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { EventType } from "@/core/event/types";
 import DateRangeRow from "@/features/dashboard/components/date-range-row";
@@ -46,18 +45,7 @@ export default function DashboardEvent({
   onDelete,
   ...dateTimeProps
 }: DashboardEventProps) {
-  const router = useRouter();
   const isMobile = useCheckMobile();
-
-  function handleDelete(e: MouseEvent<HTMLButtonElement>) {
-    e.preventDefault(); // prevent the link behind it triggering
-    if (onDelete) onDelete();
-  }
-
-  function navigateToEdit(e: MouseEvent<HTMLButtonElement>) {
-    e.preventDefault(); // prevent the link behind it triggering
-    router.push(`/${code}/edit`);
-  }
 
   // Memoized local date details
   const dateDetails = useMemo(() => {
@@ -203,53 +191,65 @@ export default function DashboardEvent({
   const timeRange = formatTimeRange(dateDetails.startTime, dateDetails.endTime);
 
   return (
-    <Link
-      href={`/${code}`}
-      className={cn(
-        "bg-background flex h-fit w-full flex-col rounded-lg p-4",
-        "hover:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-foreground))]",
-        "[&:not(:has([data-actions]:active))]:active:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-black))]",
-      )}
-    >
-      {titleContent}
-      <div className="text-sm opacity-50">{code}</div>
-      <div className="flex flex-col gap-2 bg-inherit">
-        <div className="mt-1 flex items-center gap-2">
-          <CalendarRangeIcon className="h-5 w-5" />
-          {(type === "specific" || type === "calendar") && (
-            <DateRangeRow
-              startDate={dateDetails.startDate}
-              endDate={dateDetails.endDate}
-            />
-          )}
-          {type === "weekday" && <WeekdayRow weekdays={dateDetails.weekdays} />}
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <ClockIcon className="h-5 w-5" />
-          {type === "calendar" ? (
-            <span className="opacity-50">—</span>
-          ) : (
-            <>
-              <span>
-                {timeRange.display}
-                {timeRange.pastMidnight && <sup className=""> +1</sup>}
-              </span>
-            </>
-          )}
-        </div>
-        <div className="flex w-full items-center gap-2 bg-inherit">
-          <UsersIcon className="h-5 w-5 shrink-0" />
-          <div className="w-full bg-inherit" ref={participantRowRef}>
-            <ParticipantRow participants={participants} numIcons={numIcons} />
+    <div className="group relative">
+      <Link
+        href={`/${code}`}
+        data-event-link
+        className={cn(
+          "bg-background flex h-fit w-full flex-col rounded-lg p-4",
+          "group-hover:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-foreground))]",
+          "active:bg-[color-mix(in_oklab,var(--color-background)_95%,var(--color-black))]",
+        )}
+      >
+        {titleContent}
+        <div className="text-sm opacity-50">{code}</div>
+        <div className="flex flex-col gap-2 bg-inherit">
+          <div className="mt-1 flex items-center gap-2">
+            <CalendarRangeIcon className="h-5 w-5" />
+            {(type === "specific" || type === "calendar") && (
+              <DateRangeRow
+                startDate={dateDetails.startDate}
+                endDate={dateDetails.endDate}
+              />
+            )}
+            {type === "weekday" && (
+              <WeekdayRow weekdays={dateDetails.weekdays} />
+            )}
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <ClockIcon className="h-5 w-5" />
+            {type === "calendar" ? (
+              <span className="opacity-50">—</span>
+            ) : (
+              <>
+                <span>
+                  {timeRange.display}
+                  {timeRange.pastMidnight && <sup className=""> +1</sup>}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="flex w-full items-center gap-2 bg-inherit">
+            <UsersIcon className="h-5 w-5 shrink-0" />
+            <div className="w-full bg-inherit" ref={participantRowRef}>
+              <ParticipantRow participants={participants} numIcons={numIcons} />
+            </div>
           </div>
         </div>
-      </div>
-      <div data-actions className="mt-2.5 flex items-center gap-2">
+
+        {/* Spacer for buttons to avoid having <a> inside of <a> */}
+        <div className="h-7.5 mt-2.5"></div>
+      </Link>
+      <div className="absolute bottom-4 left-4 flex items-end gap-2">
         <DashboardShareButton title={title} code={code} />
         {myEvent && (
           <>
             <Tooltip content="Edit Event">
-              <button className="cursor-pointer" onClick={navigateToEdit}>
+              <Link
+                className="cursor-pointer"
+                href={`/${code}/edit`}
+                aria-label="Edit Event"
+              >
                 <div
                   className={cn(
                     "border-foreground w-fit rounded-full border p-1.5",
@@ -258,12 +258,12 @@ export default function DashboardEvent({
                 >
                   <PencilIcon className="h-4 w-4" />
                 </div>
-              </button>
+              </Link>
             </Tooltip>
             <Tooltip content="Delete Event">
               <button
                 className="cursor-pointer"
-                onClick={handleDelete}
+                onClick={onDelete}
                 aria-label="Delete Event"
               >
                 <div
@@ -280,6 +280,6 @@ export default function DashboardEvent({
           </>
         )}
       </div>
-    </Link>
+    </div>
   );
 }
