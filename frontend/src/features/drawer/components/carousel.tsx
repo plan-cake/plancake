@@ -5,9 +5,9 @@ import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
+import PageDots from "@/components/page-dots";
 import ActionButton from "@/features/button/components/action";
 import { FloatingDrawer } from "@/features/drawer";
-import { cn } from "@/lib/utils/classname";
 
 export interface CarouselStep {
   step: number;
@@ -127,7 +127,7 @@ export default function CarouselDrawer({
         <div className="mt-6 flex items-center justify-center gap-4 pb-2">
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<ChevronLeftIcon />}
+            icon={ChevronLeftIcon}
             onClick={() => onStepChange(steps[currentIndex - 1].step)}
             disabled={!hasPrev}
             className="p-1.5"
@@ -135,34 +135,16 @@ export default function CarouselDrawer({
           />
 
           {/* Morphing Step Indicators */}
-          <div className="flex items-center gap-2">
-            {steps.map((config) => {
-              const isActive = activeStep === config.step;
-              return (
-                <button
-                  key={config.step}
-                  onClick={() => onStepChange(config.step)}
-                  aria-label={`Go to step ${config.step}`}
-                  className="relative flex h-4 items-center justify-center"
-                >
-                  <motion.div
-                    layout
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    className={cn(
-                      "h-2 rounded-full",
-                      isActive
-                        ? "bg-foreground w-6"
-                        : "bg-foreground/20 hover:bg-foreground/40 w-2",
-                    )}
-                  />
-                </button>
-              );
-            })}
-          </div>
+          <PageDots
+            count={steps.length}
+            activeIndex={currentIndex}
+            onSelect={(index) => onStepChange(steps[index].step)}
+            itemLabel="step"
+          />
 
           <ActionButton
             buttonStyle="semi-transparent"
-            icon={<ChevronRightIcon />}
+            icon={ChevronRightIcon}
             onClick={() => onStepChange(steps[currentIndex + 1].step)}
             disabled={!hasNext}
             className="p-1.5"

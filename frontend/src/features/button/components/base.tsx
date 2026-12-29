@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  ReactElement,
-  cloneElement,
-  forwardRef,
-  useEffect,
-  useState,
-} from "react";
+import { forwardRef, useEffect, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,7 +26,7 @@ const BaseButton = forwardRef<Ref, BaseButtonProps>(
       _buttontype,
       type,
       buttonStyle,
-      icon,
+      icon: Icon,
       label,
       shrinkOnMobile = false,
       tooltip,
@@ -50,8 +44,8 @@ const BaseButton = forwardRef<Ref, BaseButtonProps>(
     ref, // for forwardRef
   ) => {
     // validate props
-    if (!icon && !label) throw new Error("Button must have an icon or a label");
-    if (shrinkOnMobile && (!icon || !label))
+    if (!Icon && !label) throw new Error("Button must have an icon or a label");
+    if (shrinkOnMobile && (!Icon || !label))
       throw new Error(
         "Button cannot shrink on mobile without both an icon and a label",
       );
@@ -130,20 +124,15 @@ const BaseButton = forwardRef<Ref, BaseButtonProps>(
     const [styleClasses, spinnerClasses, [hotkeyClasses, litHotkeyClasses]] =
       getStyleClasses(
         buttonStyle,
-        !!icon,
+        !!Icon,
         !!label,
         buttonState,
         shrinkOnMobile,
       );
     const labelClass = shrinkOnMobile ? "hidden md:block" : "";
-
-    // pretty ugly, but it allows the icon to be specified without a className for DRY
-    // instead, we specify the styling (really just the size) here
-    const iconComponent =
-      icon &&
-      cloneElement(icon as ReactElement<{ className: string }>, {
-        className: cn("h-6 w-6 p-0.5", loadingHideClass),
-      });
+    const iconComponent = Icon && (
+      <Icon className={cn("h-6 w-6 p-0.5", loadingHideClass)} />
+    );
 
     const {
       badgeDisplay = "button",
@@ -183,7 +172,7 @@ const BaseButton = forwardRef<Ref, BaseButtonProps>(
           className,
         )}
       >
-        {icon && iconComponent}
+        {iconComponent}
         {label && (
           <span className={cn(labelClass, loadingHideClass)}>{label}</span>
         )}

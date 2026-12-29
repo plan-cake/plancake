@@ -2,6 +2,8 @@
 
 import React, { memo } from "react";
 
+import { LucideIcon } from "lucide-react";
+
 import { cn } from "@/lib/utils/classname";
 
 interface TimeSlotProps {
@@ -15,7 +17,8 @@ interface TimeSlotProps {
   gridColumn: number;
   gridRow: number;
 
-  icon?: React.ReactElement;
+  icon?: LucideIcon;
+  iconClassName?: string;
 
   cellClasses?: string;
 
@@ -33,22 +36,11 @@ function TimeSlot({
   dynamicStyle: style,
   gridColumn,
   gridRow,
-  icon,
+  icon: Icon,
+  iconClassName,
   cellClasses = "",
   ...eventHandlers
 }: TimeSlotProps) {
-  if (icon) {
-    icon = React.cloneElement(
-      icon as React.ReactElement<{ className: string }>,
-      {
-        className: cn(
-          (icon as React.ReactElement<{ className: string }>).props.className,
-          "h-4 w-4",
-        ),
-      },
-    );
-  }
-
   return (
     <div
       data-slot-iso={slotIso}
@@ -73,8 +65,10 @@ function TimeSlot({
       }}
       {...eventHandlers}
     >
-      {icon && (
-        <div className="flex h-full items-center justify-end pr-1">{icon}</div>
+      {Icon && (
+        <div className="flex h-full items-center justify-end pr-1">
+          <Icon className={cn("h-4 w-4", iconClassName)} />
+        </div>
       )}
     </div>
   );

@@ -20,7 +20,7 @@ export default function NewEventButton() {
   return (
     <LinkButton
       buttonStyle={style}
-      icon={<PlusIcon />}
+      icon={PlusIcon}
       label="New Event"
       shrinkOnMobile
       href="/new-event"

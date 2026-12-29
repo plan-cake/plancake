@@ -88,13 +88,10 @@ export default function Page() {
       const error = e as ApiErrorResponse;
       if (error.rateLimited) {
         handleError("rate_limit", error.formattedMessage);
-      } else if (error.formattedMessage.includes("Email:")) {
-        handleError("email", error.formattedMessage.split("Email:")[1].trim());
-      } else if (error.formattedMessage.includes("Password:")) {
-        handleError(
-          "password",
-          error.formattedMessage.split("Password:")[1].trim(),
-        );
+      } else if (error.data.error.email) {
+        handleError("email", error.data.error.email[0]);
+      } else if (error.data.error.password) {
+        handleError("password", error.data.error.password[0]);
       } else {
         handleError("api", error.formattedMessage);
       }

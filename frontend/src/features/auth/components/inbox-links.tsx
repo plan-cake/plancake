@@ -14,7 +14,7 @@ export default function InboxLinks({ email }: { email: string }) {
   const gmailButton = (
     <LinkButton
       buttonStyle="secondary"
-      icon={<Gmail2026 />}
+      icon={Gmail2026}
       label="Open Gmail"
       href="https://mail.google.com"
       target="_blank"
@@ -26,7 +26,7 @@ export default function InboxLinks({ email }: { email: string }) {
   const outlookButton = (
     <LinkButton
       buttonStyle="secondary"
-      icon={<MicrosoftOutlook />}
+      icon={MicrosoftOutlook}
       label="Open Outlook"
       href="https://outlook.live.com"
       target="_blank"
@@ -36,7 +36,7 @@ export default function InboxLinks({ email }: { email: string }) {
   );
 
   return (
-    <div className="flex w-full flex-col gap-2">
+    <div className="w-70 mx-auto flex flex-col gap-2">
       {isGmail && gmailButton}
       {isOutlook && outlookButton}
       {!isGmail && !isOutlook && (

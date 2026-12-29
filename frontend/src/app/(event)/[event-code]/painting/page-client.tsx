@@ -6,13 +6,14 @@ import { parseISO } from "date-fns";
 import { Columns3Icon, GlobeIcon } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
 
-import Captcha from "@/components/captcha";
 import Checkbox from "@/components/checkbox";
 import MobileFooterIsland from "@/components/mobile-footer-island";
 import TextInputField from "@/components/text-input-field";
 import { useAvailability } from "@/core/availability/use-availability";
 import { EventRange } from "@/core/event/types";
 import ActionButton from "@/features/button/components/action";
+import CaptchaWidget from "@/features/captcha/components/widget";
+import { useCaptcha } from "@/features/captcha/use-captcha";
 import { MAX_DISPLAY_NAME_LENGTH } from "@/features/event/availability/constants";
 import { validateAvailabilityData } from "@/features/event/availability/validate-data";
 import GridPageDaysSelector from "@/features/event/components/selectors/grid-page-days";
@@ -89,13 +90,12 @@ export default function ClientPage({
     [timeslots, timeZone, eventRange.type, gridPageDaysOptions],
   );
 
-  // CAPTCHA STATES
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaInitError, setCaptchaInitError] = useState(false);
-
   // TOASTS AND ERROR STATES
   const { addToast } = useToast();
   const { errors, handleError, clearAllErrors } = useFormErrors();
+
+  // CAPTCHA STATES
+  const captcha = useCaptcha({ errors, handleError });
 
   // VISITED LAST PAGE STATE
   const [visitedLastPage, setVisitedLastPage] = useState(false);
@@ -127,23 +127,21 @@ export default function ClientPage({
 
   // FORM VALIDATION
   const invalidForm = useMemo(() => {
-    if (captchaInitError) {
-      return MESSAGES.ERROR_CAPTCHA_BLOCKED;
-    }
-
     const hasName = displayName && displayName.trim();
     const hasAvailability = userAvailability && userAvailability.size > 0;
 
-    return !hasName
-      ? !hasAvailability
-        ? "Please fill out your name and availability."
-        : "Please fill out your name."
-      : Object.keys(errors).length
-        ? MESSAGES.FORM_HAS_ERRORS
-        : !hasAvailability
-          ? "Please select your availability on the grid."
-          : undefined;
-  }, [captchaInitError, displayName, userAvailability, errors]);
+    return captcha.error
+      ? captcha.error
+      : !hasName
+        ? !hasAvailability
+          ? "Please fill out your name and availability."
+          : "Please fill out your name."
+        : Object.keys(errors).length
+          ? MESSAGES.FORM_HAS_ERRORS
+          : !hasAvailability
+            ? "Please select your availability on the grid."
+            : undefined;
+  }, [captcha.error, displayName, userAvailability, errors]);
 
   const checkNameAvailability = useDebouncedCallback(async (displayName) => {
     try {
@@ -228,10 +226,8 @@ export default function ClientPage({
       }
     }
 
-    if (!captchaToken) {
-      handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
-      return false;
-    }
+    const captchaToken = captcha.requireToken();
+    if (!captchaToken) return false;
 
     // Save the default name if checkbox checked
     if (saveDefaultName) {
@@ -282,16 +278,20 @@ export default function ClientPage({
       return true;
     } catch (e) {
       const error = e as ApiErrorResponse;
-      if (error.rateLimited) {
+      if (error.captchaFailed) {
+        // The widget opens its own challenge dialog, which provides a new token
+        handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
+        return false;
+      } else if (error.rateLimited) {
         handleError(
           "rate_limit",
           error.formattedMessage || MESSAGES.ERROR_RATE_LIMIT,
         );
-      } else if (error.captchaFailed) {
-        handleError("captcha", MESSAGES.ERROR_CAPTCHA_FAILED);
       } else {
         addToast("error", error.formattedMessage);
       }
+      // Tokens are single-use, so get a fresh one for the next attempt
+      captcha.refresh();
       return false;
     }
   };
@@ -316,7 +316,7 @@ export default function ClientPage({
       }
       tooltip={desktop && invalidForm ? invalidForm : undefined}
       onClick={handleSubmitAvailability}
-      disabled={(desktop && !!invalidForm) || captchaInitError}
+      disabled={(desktop && !!invalidForm) || captcha.initError}
       loadOnSuccess
       hotkey={desktop ? { keys: "mod+enter" } : undefined}
     />
@@ -370,12 +370,7 @@ export default function ClientPage({
       )}
 
       {/* CAPTCHA + Error */}
-      <Captcha
-        backendVerificationFailed={!!errors.captcha}
-        onTokenChange={setCaptchaToken}
-        onClearBackendError={() => handleError("captcha", "")}
-        onInitError={() => setCaptchaInitError(true)}
-      />
+      <CaptchaWidget key={captcha.key} {...captcha.widgetProps} />
 
       {/* Header and Button Row */}
       <div className="flex w-full flex-wrap justify-between md:flex-row">

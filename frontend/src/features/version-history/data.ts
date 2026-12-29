@@ -363,6 +363,17 @@ export const VERSION_DATA: VersionHistoryData = [
         ],
         fixed: [],
       },
+      {
+        version: "v1.0.4",
+        releaseDate: { year: 2026, month: 12, day: 29 },
+        added: [],
+        changed: [
+          "The grid page buttons were redesigned",
+          "Verification links were replaced with OTP flows",
+          "The dashboard guest mode banner was condensed",
+        ],
+        fixed: [],
+      },
     ],
   },
 ] as const;

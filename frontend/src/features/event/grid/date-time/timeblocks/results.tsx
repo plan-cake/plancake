@@ -43,13 +43,11 @@ export default function ResultsTimeBlock({
         const iconColorClass =
           opacityPercent > 50 ? "text-white" : "text-foreground";
         const icon =
-          highestMatchCount > 1 && matchCount === highestMatchCount ? (
-            highestMatchCount === numParticipants ? (
-              <ThumbsUpIcon className={iconColorClass} />
-            ) : (
-              <CircleSmallIcon className={iconColorClass} />
-            )
-          ) : undefined;
+          highestMatchCount > 1 && matchCount === highestMatchCount
+            ? highestMatchCount === numParticipants
+              ? ThumbsUpIcon
+              : CircleSmallIcon
+            : undefined;
 
         return (
           <TimeSlot
@@ -60,6 +58,7 @@ export default function ResultsTimeBlock({
             gridColumn={gridColumn}
             gridRow={gridRow}
             icon={icon}
+            iconClassName={iconColorClass}
             onPointerEnter={() => {
               onHoverSlot?.(iso);
             }}

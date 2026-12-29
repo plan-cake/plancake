@@ -11,19 +11,19 @@ import { Banner } from "@/features/system-feedback/banner/base";
 import BaseDialog from "@/features/system-feedback/dialog/components/base";
 import useCheckMobile from "@/lib/hooks/use-check-mobile";
 
-interface CaptchaProps {
+interface CaptchaWidgetProps {
   onTokenChange: (token: string | null) => void;
   backendVerificationFailed: boolean;
   onClearBackendError: () => void;
   onInitError: () => void;
 }
 
-export default function Captcha({
+export default function CaptchaWidget({
   onTokenChange,
   backendVerificationFailed,
   onClearBackendError,
   onInitError,
-}: CaptchaProps) {
+}: CaptchaWidgetProps) {
   // WIDGET THEMING
   const { resolvedTheme } = useTheme();
   const widgetTheme = resolvedTheme === "dark" ? "dark" : "light";
